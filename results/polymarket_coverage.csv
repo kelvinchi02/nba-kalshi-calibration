@@ -1,0 +1,10 @@
+group,count,share_of_main_sample
+regular-season games,1230,
+"of those, matched to a Polymarket game-winner market",1227,
+"of those, with two Polymarket markets, none used",3,
+listed Polymarket game-winner markets not used,15,
+main-sample games,1229,1.0
+matched to a Polymarket game-winner market,1226,0.9975589910496339
+with a trade before the official tipoff,1225,0.9967453213995118
+with a usable p_poly (last trade at most 60 minutes before tipoff),1225,0.9967453213995118
+with the backup price (a trade in the 10 minutes before tipoff),1223,0.9951179820992677
