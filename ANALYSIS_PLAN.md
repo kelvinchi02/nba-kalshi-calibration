@@ -768,3 +768,11 @@ Part B (11.5), notebook 13: the tests ran as planned. These points on the data a
 - 13 games are flagged `tipoff_moved`. Kalshi listed all of them at 1:00 pm Eastern, 6 to 8.5 hours before the official tipoff. They stay in the sample, as planned.
 - The phase parameter is `--season-phase` on the command line (`regular` or `postseason`), because `pull_kalshi.py` already has a `--phase` option for its two pull phases.
 - The 2025-26 raw NBA schedule was not in the raw cache of this machine and was fetched again from stats.nba.com. The regular-season files rebuilt from it and from the raw Kalshi cache (`nba_games_2025_26.csv`, `game_map.csv`, `snapshots.csv`, `team_code_map.csv`, `match_report.md`) are byte identical to the committed files.
+
+Part G (11.7), notebook 14: the tests ran as planned, and the stopping rule was passed. These points on the data are recorded:
+
+- **ESPN has no moneyline for the first five weeks of the season.** `pickcenter` is empty for every game before November 24, 2025. 972 of the 1,229 main-sample games (79.1%) have a line: none of the 80 October games, 42 of the 219 November games and every game from November 27 on. The sample of Part G is those 972 games.
+- `pickcenter` lists one provider only, DraftKings, so the provider rule had nothing to choose between. Every line used is the one labeled `close`. ESPN gives no time for it.
+- All 1,230 regular-season games match an ESPN event. ESPN lists 4 more regular-season events on the original dates of postponed games. They belong to no game on those dates and are not used.
+- Files beyond the plan's list, saved because every table shown is saved: `data/processed/espn_moneyline_providers_2025_26.csv` (the coverage of each provider seen), `results/sportsbook_coverage_by_month.csv` and `results/sportsbook_calibration_lr.csv`.
+- The primary test rejects k_book = 0 with a negative k. The notebook reads the sign from the planned fit, written in terms of the gap between the two prices. That is the same fit with the same coefficients, not another model or test.

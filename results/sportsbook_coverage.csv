@@ -1,0 +1,7 @@
+group,count,share_of_main_sample
+main-sample games,1229,1.0
+matched to an ESPN event,1229,1.0
+with a usable two-sided moneyline from the chosen provider,972,0.790886899918633
+"of those, line labeled close",972,0.790886899918633
+"of those, line labeled current",0,0.0
+"of those, line labeled unlabeled",0,0.0
