@@ -1,0 +1,16 @@
+group,count,first_game_date,last_game_date
+NBA play-in games,6,2026-04-14,2026-06-13
+NBA playoff games,85,2026-04-14,2026-06-13
+play-in games matched to a Kalshi event,6,2026-04-14,2026-06-13
+playoff games matched to a Kalshi event,81,2026-04-14,2026-06-13
+games with no Kalshi event (not in the sample),4,2026-04-14,2026-06-13
+matched games flagged postponed_window (not in the sample),0,2026-04-14,2026-06-13
+"main sample (matched, not postponed_window)",87,2026-04-14,2026-06-13
+main sample games with p_home missing or unusable at tipoff (dropped),0,2026-04-14,2026-06-13
+games in the analysis,87,2026-04-14,2026-06-13
+"of those, play-in games",6,2026-04-14,2026-06-13
+"of those, playoff games",81,2026-04-14,2026-06-13
+"of those, flagged tipoff_moved (kept)",13,2026-04-14,2026-06-13
+"clusters (playoff series, and each play-in game)",21,2026-04-14,2026-06-13
+"of those, playoff series",15,2026-04-14,2026-06-13
+game dates in the analysis,44,2026-04-14,2026-06-13

@@ -749,3 +749,22 @@ Replication (10.6), pulled and run on 2026-11-23: the tests ran as planned. The 
 - One table is saved in addition to the listed files: `replication_slope_width.csv` (the interval widths of 10.6, step 4). A data quality report for the new season is saved as `data/processed/quality_report_2026_27.md`.
 
 Line movement (10.3) and subgroups (10.5), run on 2026-11-23: both ran as planned. No test, sample, split or cut point was changed after results were seen. Two tables are saved in addition to the listed files, because every table shown or used in a notebook is saved: `line_movement_sample_counts.csv` and `subgroups_bootstrap.csv`.
+
+Stage 11, recorded part by part as each one is run. All parts so far were run on 2026-12-07.
+
+Parts C and D (11.2 and 11.3), notebook 11: both ran as planned. No test, sample or model was changed after results were seen.
+
+- C: every main-sample game has a last trade price and a 10-minute VWAP at tipoff, so no game was dropped and the companion refit of the midpoint on a smaller sample was not needed. The midpoint row reproduces the Stage 8 files exactly.
+- D: the fitted probabilities come from the 10.5 interaction model and the X2 monthly fits, refitted with the same code. In the bootstrap each group is refitted on its own games, which gives the same coefficients as the interaction model. All 2,000 replicates fitted in every group.
+
+Part A (11.4), notebook 12: ran as planned. 1,074 games are eligible. No test, feature or rule was changed after results were seen.
+
+Part E (11.6), notebook 07: ran as planned. 108 of the 302 events have a drift. The other 194 were released less than 2 hours before tipoff. Ten of those were released 5 seconds after the hour that lies 2 hours before tipoff, so their 120-minute step falls just after tipoff and by the rule they have no drift. The earlier outputs of notebook 07 are unchanged.
+
+Part B (11.5), notebook 13: the tests ran as planned. These points on the data are recorded:
+
+- **Four playoff games have no Kalshi event and are not in the sample: four of the five Game 7s** (PHI at BOS on May 2, ORL at DET and TOR at CLE on May 3, CLE at DET on May 17, 2026). The `KXNBAGAME` series has no event for them, in the cached market list, in a market list downloaded again on 2026-12-07, or by event ticker on the historical and live endpoints. The fifth Game 7 (SAS at OKC on May 30) is listed and is in the sample. The matching rule already leaves a game with no Kalshi event out of the sample and lists it in the match report, so nothing was changed for these games and no other source was used. The sample is 87 of the 91 postseason games: 6 play-in and 81 playoff, in 21 clusters.
+- No Kalshi event is left without a game, and none settled `scalar`. The NBA schedule lists no unplayed postseason game.
+- 13 games are flagged `tipoff_moved`. Kalshi listed all of them at 1:00 pm Eastern, 6 to 8.5 hours before the official tipoff. They stay in the sample, as planned.
+- The phase parameter is `--season-phase` on the command line (`regular` or `postseason`), because `pull_kalshi.py` already has a `--phase` option for its two pull phases.
+- The 2025-26 raw NBA schedule was not in the raw cache of this machine and was fetched again from stats.nba.com. The regular-season files rebuilt from it and from the raw Kalshi cache (`nba_games_2025_26.csv`, `game_map.csv`, `snapshots.csv`, `team_code_map.csv`, `match_report.md`) are byte identical to the committed files.

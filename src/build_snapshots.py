@@ -33,7 +33,7 @@ With --season, the game map read and the snapshot file written carry the season 
 names (seasons.py).
 
 Usage:
-    python src/build_snapshots.py [--season 2026-27]
+    python src/build_snapshots.py [--season 2026-27] [--season-phase postseason]
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ import numpy as np
 import pandas as pd
 
 from csv_io import read_csv, write_csv
-from seasons import add_season_argument, get_season
+from seasons import add_season_argument, get_season, season_from_args
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GAME_MAP_PATH = get_season().game_map_path
@@ -259,7 +259,7 @@ def build(game_map: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     add_season_argument(parser)
-    season = get_season(parser.parse_args().season)
+    season = season_from_args(parser.parse_args())
     game_map = read_csv(season.game_map_path)
     snaps, missing = build(game_map)
     out_path = season.snapshots_path

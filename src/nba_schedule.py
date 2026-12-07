@@ -11,6 +11,10 @@ replayed date and tipoff.
 A season still being played needs --through: the table then holds the games up to that US
 Eastern date, and every one of them must be final.
 
+With --season-phase postseason the table holds the play-in games (prefix 005) and the
+playoff games (prefix 004) instead, in nba_games_<season>_postseason.csv. Playoff games
+that were scheduled "if necessary" and never played are listed and left out.
+
 Columns:
   game_id        NBA game ID, e.g. 0022500529
   game_date      US Eastern game date
@@ -31,6 +35,7 @@ Usage:
     python src/nba_schedule.py            # fetch from stats.nba.com
     python src/nba_schedule.py --cached   # rebuild from the cached raw response
     python src/nba_schedule.py --season 2026-27 --through 2026-11-22
+    python src/nba_schedule.py --cached --season-phase postseason
 """
 from __future__ import annotations
 
@@ -46,7 +51,7 @@ from nba_api.stats.library.http import NBAStatsResponse
 from tenacity import before_sleep_log, retry, stop_after_attempt, wait_exponential
 
 from csv_io import write_csv
-from seasons import DEFAULT_SEASON, Season, add_season_argument, get_season
+from seasons import DEFAULT_SEASON, Season, add_season_argument, get_season, season_from_args
 
 SEASON = DEFAULT_SEASON
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -80,8 +85,9 @@ def load_cached_schedule(season: str = SEASON,
     return endpoint
 
 
-def build_regular_season(sched: pd.DataFrame) -> pd.DataFrame:
-    reg = sched[sched["gameId"].str[:3] == "002"].copy()
+def build_games(sched: pd.DataFrame, prefixes: tuple[str, ...] = ("002",)) -> pd.DataFrame:
+    """The games whose NBA game ID starts with one of `prefixes`, in the project's columns."""
+    reg = sched[sched["gameId"].str[:3].isin(prefixes)].copy()
     games = pd.DataFrame({
         "game_id": reg["gameId"],
         "game_date": pd.to_datetime(reg["gameDateEst"].str[:10]).dt.date,
@@ -104,6 +110,17 @@ def build_regular_season(sched: pd.DataFrame) -> pd.DataFrame:
     return games[cols].sort_values(["tipoff_utc", "game_id"]).reset_index(drop=True)
 
 
+def build_regular_season(sched: pd.DataFrame) -> pd.DataFrame:
+    return build_games(sched, ("002",))
+
+
+def played(games: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(final games, games that are not final). For the postseason, where a game scheduled
+    "if necessary" may never have been played."""
+    final = games["status"].str.startswith("Final")
+    return games[final].reset_index(drop=True), games[~final].reset_index(drop=True)
+
+
 def played_through(games: pd.DataFrame, through: date) -> tuple[pd.DataFrame, pd.DataFrame]:
     """For a season in progress: (games up to `through` that are final, games up to
     `through` that are not final). Later games are left out of both."""
@@ -112,11 +129,12 @@ def played_through(games: pd.DataFrame, through: date) -> tuple[pd.DataFrame, pd
     return upto[final].reset_index(drop=True), upto[~final].reset_index(drop=True)
 
 
-def check(games: pd.DataFrame, expected_games: int | None = EXPECTED_GAMES) -> list[str]:
+def check(games: pd.DataFrame, expected_games: int | None = EXPECTED_GAMES,
+          all_teams: bool = True) -> list[str]:
     """Return a list of problems (empty if all checks pass).
 
     expected_games None means a season in progress: the game count and the 30 x 82 check
-    do not apply.
+    do not apply. all_teams False is for the postseason, which not every team plays.
     """
     problems = []
     if expected_games is not None and len(games) != expected_games:
@@ -135,7 +153,7 @@ def check(games: pd.DataFrame, expected_games: int | None = EXPECTED_GAMES) -> l
     if expected_games is not None and (per_team.nunique() != 1 or per_team.iloc[0] != 82
                                        or len(per_team) != 30):
         problems.append(f"games per team not 30 x 82: {per_team.to_dict()}")
-    if expected_games is None and len(per_team) != 30:
+    if expected_games is None and all_teams and len(per_team) != 30:
         problems.append(f"{len(per_team)} teams have played, expected 30")
     # Tipoff in UTC should fall on the Eastern game date (UTC-6h is a safe ET-date proxy).
     off = (games["tipoff_utc"] - pd.Timedelta(hours=6)).dt.date != games["game_date"]
@@ -153,10 +171,12 @@ def main() -> None:
                         help="last US Eastern game date to keep (season in progress)")
     add_season_argument(parser)
     args = parser.parse_args()
-    season: Season = get_season(args.season)
+    season: Season = season_from_args(args)
     raw_path, out_path = season.nba_raw_path, season.nba_games_path
     if season.complete == (args.through is not None):
         raise SystemExit("--through is for a season in progress, and is required for one")
+    if not season.regular:
+        return main_postseason(season, args.cached)
 
     if args.cached:
         endpoint = load_cached_schedule(season.label, raw_path)
@@ -207,6 +227,53 @@ def main() -> None:
     else:
         print(f"\nAll checks passed ({len(games):,} games through {args.through}, all final, "
               "no ties, 30 teams, tipoffs consistent with game dates).")
+
+
+def load_schedule(season: Season, cached: bool) -> pd.DataFrame:
+    """The full schedule of the season, all game types, fetched or from the raw cache."""
+    raw_path = season.nba_raw_path
+    if cached:
+        endpoint = load_cached_schedule(season.label, raw_path)
+        print(f"Using cached response {raw_path.relative_to(REPO_ROOT)}")
+    else:
+        try:
+            endpoint = fetch_schedule(season.label)
+        except Exception as exc:  # noqa: BLE001 - report and stop, no silent fallback
+            raise SystemExit(f"stats.nba.com request failed after retries: {exc!r}\n"
+                             "Not switching to an unofficial source.") from exc
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        raw_path.write_text(json.dumps(endpoint.get_dict()), encoding="utf-8")
+    return endpoint.get_data_frames()[0]
+
+
+def main_postseason(season: Season, cached: bool) -> None:
+    """The play-in and playoff games of a complete season."""
+    sched = load_schedule(season, cached)
+    print("All games by NBA game ID prefix (001 pre, 002 regular, 003 all-star, "
+          "004 playoffs, 005 play-in, 006 Cup final):")
+    print(sched["gameId"].str[:3].value_counts().sort_index().to_string())
+    games, not_final = played(build_games(sched, season.game_id_prefixes))
+    if len(not_final):
+        print("\nNOT PLAYED (listed without a final score, left out):")
+        print(not_final[["game_id", "game_date", "away_team", "home_team",
+                         "status"]].to_string(index=False))
+    out_path = season.nba_games_path
+    write_csv(games, out_path)
+    by_prefix = games["game_id"].str[:3].value_counts().to_dict()
+    print(f"\nSaved {len(games)} postseason games to {out_path.relative_to(REPO_ROOT)}: "
+          f"{by_prefix.get('005', 0)} play-in, {by_prefix.get('004', 0)} playoff")
+    print(f"Date range: {games['game_date'].min()} to {games['game_date'].max()}")
+    print(f"Home win rate: {games['home_win'].mean():.3f}")
+    problems = check(games, None, all_teams=False)
+    if games["game_date"].min() <= season.regular_end:
+        problems.append("a postseason game is dated inside the regular season")
+    if problems:
+        print("\nCHECKS FAILED:")
+        for p in problems:
+            print(f"  - {p}")
+        raise SystemExit(1)
+    print("\nAll checks passed (all final, no ties, no duplicate IDs, tipoffs consistent "
+          "with game dates).")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,11 @@ Outputs:
 With --season, the files carry the season in their names (seasons.py), and the market list
 comes from the endpoints that hold that season (historical or live).
 
+With --season-phase postseason, the NBA games are the play-in and playoff games and the
+Kalshi events are those dated after the regular season. Same rules and flags. A Kalshi
+event for a playoff game that was never played (a series that ended early) stays unmatched
+and is listed in the report.
+
 Kalshi's tipoff estimate is the market's expiration time minus 14 days. The market list
 used to call that field expiration_time. Since November 2026 it is latest_expiration_time,
 with the same values for every 2025-26 game. In 2026-27 Kalshi sets that time 2 days after
@@ -32,6 +37,7 @@ the listed tipoff, not 14 (seasons.py, expiration_offset_days).
 
 Usage:
     python src/match_games.py [--refresh] [--season 2026-27]
+    python src/match_games.py --season-phase postseason
 """
 from __future__ import annotations
 
@@ -45,7 +51,7 @@ import pandas as pd
 
 from csv_io import read_csv, write_csv
 from kalshi_client import KalshiClient
-from seasons import SERIES, Season, add_season_argument, get_season
+from seasons import SERIES, Season, add_season_argument, get_season, season_from_args
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TEAM_MAP_PATH = REPO_ROOT / "data" / "processed" / "team_code_map.csv"
@@ -239,7 +245,8 @@ def phase_dates(season: Season, nba: pd.DataFrame) -> tuple[date, date, date | N
 
 def write_report(game_map: pd.DataFrame, ev: pd.DataFrame, name_problems: list[str],
                  season: Season, phases: tuple) -> str:
-    lines = [f"# Kalshi to NBA match report ({season.label} regular season)", ""]
+    lines = [f"# Kalshi to NBA match report ({season.label} {season.phase_text})", ""]
+    games_text = "regular-season games" if season.regular else "play-in and playoff games"
     if not season.complete:
         lines += [f"Season in progress. Games and Kalshi events up to "
                   f"{game_map['game_date'].max()}, market list from the {season.source} "
@@ -248,7 +255,7 @@ def write_report(game_map: pd.DataFrame, ev: pd.DataFrame, name_problems: list[s
                   f"latest_expiration_time minus {season.expiration_offset_days} days.", ""]
     n = len(game_map)
     lines += [
-        f"- NBA regular-season games: {n}",
+        f"- NBA {games_text}: {n}",
         f"- Matched to a Kalshi event: {game_map['matched'].sum()} "
         f"(exact {game_map['match_type'].eq('exact').sum()}, "
         f"+/-1 day {game_map['match_type'].eq('date_shift_1d').sum()})",
@@ -257,7 +264,9 @@ def write_report(game_map: pd.DataFrame, ev: pd.DataFrame, name_problems: list[s
         f"{game_map['tipoff_moved'].sum()}",
         f"- Kalshi settlement agrees with NBA home_win: "
         f"{(game_map['kalshi_home_win'] == game_map['home_win']).sum()} of {game_map['matched'].sum()}",
-        f"- Kalshi {season.label} events: {len(ev)}; status counts: "
+        f"- Kalshi {season.label} events"
+        + ("" if season.regular else f" dated from {season.kalshi_first_date}")
+        + f": {len(ev)}; status counts: "
         + ", ".join(f"{k} {v}" for k, v in ev["status"].value_counts().items()),
         "",
     ]
@@ -291,15 +300,22 @@ def write_report(game_map: pd.DataFrame, ev: pd.DataFrame, name_problems: list[s
     unmatched = ev[ev["status"].isin(["unmatched", "non_nba_team"])].copy()
     unmatched["phase_by_date"] = unmatched["kalshi_game_date"].map(
         lambda d: season_phase(d, *phases))
-    lines += ["## Kalshi events not matched to a regular-season game", ""]
-    lines += ["Counts by phase (from game date): "
-              + ", ".join(f"{k} {v}" for k, v in
-                          unmatched["phase_by_date"].value_counts().items()), ""]
-    reg_unmatched = unmatched[unmatched["phase_by_date"] == "regular_season"]
-    lines += ["Unmatched events dated inside the regular season:", ""]
-    lines += table(reg_unmatched, ["event_ticker", "status", "kalshi_away", "kalshi_home"])
-    lines += ["All other unmatched events are preseason, play-in or playoff games, which are "
-              "outside the regular-season sample.", ""]
+    if season.regular:
+        lines += ["## Kalshi events not matched to a regular-season game", ""]
+        lines += ["Counts by phase (from game date): "
+                  + ", ".join(f"{k} {v}" for k, v in
+                              unmatched["phase_by_date"].value_counts().items()), ""]
+        reg_unmatched = unmatched[unmatched["phase_by_date"] == "regular_season"]
+        lines += ["Unmatched events dated inside the regular season:", ""]
+        lines += table(reg_unmatched, ["event_ticker", "status", "kalshi_away", "kalshi_home"])
+        lines += ["All other unmatched events are preseason, play-in or playoff games, which "
+                  "are outside the regular-season sample.", ""]
+    else:
+        lines += ["## Kalshi events not matched to a play-in or playoff game", ""]
+        lines += ["Kalshi events dated after the regular season with no NBA game: a playoff "
+                  "game listed and never played, or an event that is not an NBA game.", ""]
+        lines += table(unmatched, ["event_ticker", "status", "kalshi_away", "kalshi_home",
+                                   "home_result", "away_result", "phase_by_date"])
 
     lines += ["## Team code checks", ""]
     lines += ([f"- {p}" for p in name_problems] if name_problems
@@ -314,19 +330,23 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true", help="re-download the Kalshi market list")
     add_season_argument(parser)
     args = parser.parse_args()
-    season = get_season(args.season)
+    season = season_from_args(args)
 
     nba = read_csv(season.nba_games_path)
     end = season.kalshi_end or nba["game_date"].max()
-    ev = kalshi_events(load_markets(args.refresh, season), season.kalshi_start, end,
+    ev = kalshi_events(load_markets(args.refresh, season), season.kalshi_first_date, end,
                        season.expiration_offset_days)
 
     pd.DataFrame([{"kalshi_code": k, "nba_tricode": v[0], "kalshi_names": "|".join(v[1])}
                   for k, v in TEAM_MAP.items()]).to_csv(TEAM_MAP_PATH, index=False,
                                                           encoding="utf-8", lineterminator="\n")
-    unknown_nba = set(TEAM_MAP[k][0] for k in TEAM_MAP) - set(nba["home_team"])
+    codes = set(TEAM_MAP[k][0] for k in TEAM_MAP)
+    unknown_nba = codes - set(nba["home_team"]) if season.regular else set()
     if unknown_nba:
         raise ValueError(f"TEAM_MAP values not in NBA schedule: {unknown_nba}")
+    not_mapped = (set(nba["home_team"]) | set(nba["away_team"])) - codes
+    if not_mapped:
+        raise ValueError(f"NBA teams not in TEAM_MAP: {not_mapped}")
 
     game_map, ev = match(nba, ev)
     write_csv(game_map, season.game_map_path)

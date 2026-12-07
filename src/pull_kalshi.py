@@ -28,6 +28,7 @@ Usage:
     python src/pull_kalshi.py --season 2026-27  # another season (see seasons.py)
     python src/pull_kalshi.py --phase pregame   # one phase only
     python src/pull_kalshi.py --limit 4         # first 4 markets, for testing
+    python src/pull_kalshi.py --season-phase postseason   # play-in and playoff games
 """
 from __future__ import annotations
 
@@ -45,7 +46,7 @@ import pandas as pd
 
 from csv_io import read_csv
 from kalshi_client import KalshiClient
-from seasons import Season, add_season_argument, get_season
+from seasons import Season, add_season_argument, get_season, season_from_args
 
 WINDOW_HOURS = 30
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -207,7 +208,7 @@ def main() -> None:
 
     client = KalshiClient(max_requests_per_sec=10)
     cutoff = pd.Timestamp(client.historical_cutoff()["trades_created_ts"])
-    season = get_season(args.season)
+    season = season_from_args(args)
     jobs = build_jobs(season.game_map_path)
     meta = {m["ticker"]: m
             for m in json.loads(season.markets_cache_path.read_text(encoding="utf-8"))}
