@@ -1,0 +1,4 @@
+price,column,main_sample_games,missing,not_between_0_and_1,games_used,game_dates_used
+midpoint,p_home_mid,1229,0,0,1229,164
+last trade,p_home_last,1229,0,0,1229,164
+10-minute VWAP,p_home_vwap_10m,1229,0,0,1229,164

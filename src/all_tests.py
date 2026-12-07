@@ -1,8 +1,13 @@
-"""Stage 10 tests in one common layout (ANALYSIS_PLAN.md section 10.1 and 10.7).
+"""Stage 10 and Stage 11 tests in one common layout (ANALYSIS_PLAN.md sections 10.1, 10.7,
+11.1 and 11.9).
 
 Each of notebooks 06 to 09 saves its tests as results/stage10_tests_<part>.csv with the
 columns below. Notebook 10 reads those files, adds the Holm adjusted p values across the
 primary tests and writes results/stage10_all_tests.csv.
+
+Stage 11 works the same way with its own family of primary tests: notebooks 07 and 11 to
+15 save results/stage11_tests_<part>.csv, and notebook 16 writes
+results/stage11_all_tests.csv.
 
 One row per test:
   part, test_id        plan section and a unique name
@@ -45,20 +50,44 @@ PRIMARY = (
 PARTS = ("line_movement", "information_arrival", "subgroups", "replication")
 # Files of the exploratory checks, added after the Stage 10 results (plan X1 and X2).
 EXPLORATORY_FILES = ("exploratory_information_arrival", "exploratory_subgroups")
+
+# Stage 11 (plan 11.1). Each part and its primary test, None when the part has none.
+STAGE11_PARTS = {
+    "alternative_prices": "last_price_lr",
+    "model_benchmark": "model_k",
+    "playoffs": "playoff_lr",
+    "injury_drift": None,
+    "sportsbook": "book_k",
+    "polymarket": "poly_k",
+}
+STAGE11_PRIMARY = tuple(t for t in STAGE11_PARTS.values() if t is not None)
+STAGE11_STOPPABLE = ("sportsbook", "polymarket")     # plan 11.1, rule 3
+STAGE11_ALL_TESTS_PATH = RESULTS_DIR / "stage11_all_tests.csv"
 COLUMNS = ["part", "test_id", "role", "description", "null_hypothesis", "n", "unit",
            "estimate", "ci_lo", "ci_hi", "interval_type", "boot_lo", "boot_hi",
            "statistic", "statistic_name", "df", "p_raw", "p_method"]
 
 
-def part_path(part: str) -> Path:
-    return RESULTS_DIR / f"stage10_tests_{part}.csv"
+def part_path(part: str, stage: str = "stage10") -> Path:
+    return RESULTS_DIR / f"{stage}_tests_{part}.csv"
+
+
+def stage11_family(stopped: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """The Stage 11 Holm family: the primary tests of the parts that were run. Only parts G
+    and F can be stopped (plan 11.1, rule 3)."""
+    not_allowed = set(stopped) - set(STAGE11_STOPPABLE)
+    if not_allowed:
+        raise ValueError(f"these parts cannot be stopped: {sorted(not_allowed)}")
+    return tuple(t for part, t in STAGE11_PARTS.items()
+                 if t is not None and part not in stopped)
 
 
 def _row(part: str, test_id: str, description: str, null_hypothesis: str, n: int,
          unit: str, **values) -> dict:
     row = dict.fromkeys(COLUMNS, np.nan)
     row.update({"part": part, "test_id": test_id,
-                "role": "primary" if test_id in PRIMARY else "secondary",
+                "role": ("primary" if test_id in PRIMARY or test_id in STAGE11_PRIMARY
+                         else "secondary"),
                 "description": description, "null_hypothesis": null_hypothesis,
                 "n": int(n), "unit": unit, "interval_type": "", "statistic_name": ""})
     row.update(values)
