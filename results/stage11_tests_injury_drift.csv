@@ -1,0 +1,3 @@
+part,test_id,role,description,null_hypothesis,n,unit,estimate,ci_lo,ci_hi,interval_type,boot_lo,boot_hi,statistic,statistic_name,df,p_raw,p_method
+injury_drift,exploratory_injury_drift_mean,exploratory,"mean change of the affected team's price, 30 to 120 minutes after release",the mean is 0,108,events,-0.0008106358291677356,-0.002798314088368393,0.0013286201659780813,bootstrap percentile,-0.002798314088368393,0.0013286201659780813,,,,0.45177411294352826,block bootstrap
+injury_drift,exploratory_injury_drift_minus_placebo,exploratory,mean of drift minus placebo drift,the mean is 0,108,events,-0.00037061462643865693,-0.0040540450046686995,0.0028268661211357216,bootstrap percentile,-0.0040540450046686995,0.0028268661211357216,,,,0.8595702148925537,block bootstrap

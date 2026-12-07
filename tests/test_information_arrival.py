@@ -252,3 +252,66 @@ def test_status_split_means_counts_and_roles():
         for w in ("main", "anticipation")}
     t = tests.set_index("test_id").loc["exploratory_injury_questionable_main"]
     assert t["n"] == 3 and t["unit"] == "events" and t["estimate"] == pytest.approx(-0.04)
+
+
+# ---------------------------------------------------------------- drift (plan 11.6)
+
+def test_drift_steps_are_90_minutes_apart_and_start_at_the_price_after():
+    # Released 300.5 minutes before tipoff: 30 minutes later is 270.5 before tipoff, and the
+    # first step at or after that time is 270. 120 minutes later is 180.5, so step 180.
+    assert ia.drift_steps(300.5) == {"start": 270, "end": 180}
+    assert ia.drift_steps(300.5)["start"] == ia.window_steps(300.5)["after"]
+    assert ia.drift_steps(300.0) == {"start": 270, "end": 180}
+    assert ia.drift_steps(300.0, shift=180) == {"start": 450, "end": 360}
+    # Exactly 2 hours before tipoff the window ends on the last step. A few seconds less,
+    # and the 120-minute step is after tipoff.
+    assert ia.drift_steps(120.0)["end"] == 0
+    assert ia.drift_steps(119.9)["end"] < 0
+
+
+def drift_events() -> pd.DataFrame:
+    e = pd.DataFrame({
+        "event_id": [1, 2, 3, 4, 5],
+        "game_id": ["g1", "g1", "g2", "g1", "g2"],
+        "game_date": [date(2026, 1, 10)] * 2 + [date(2026, 1, 12)] + [date(2026, 1, 10)]
+        + [date(2026, 1, 12)],
+        "team": ["H", "A", "H", "H", "H"],
+        "side": ["home", "away", "home", "home", "home"],
+        "minutes_before_tipoff": [400.0, 400.0, 700.0, 100.0, 1020.0],
+        "release_source": ["posted"] * 5})
+    return ia.event_changes(e, study_paths())
+
+
+def test_drift_changes_by_hand():
+    d = ia.drift_changes(drift_events(), study_paths()).set_index("event_id")
+    # Event 1, home team of g1: step 370 is 0.60, step 280 is 0.50 (the price fell at 300).
+    assert (d.loc[1, "step_30"], d.loc[1, "step_120"]) == (370, 280)
+    assert d.loc[1, "drift"] == pytest.approx(-0.10)
+    assert d.loc[1, "placebo_drift"] == pytest.approx(0.0)              # steps 550 and 460
+    assert d.loc[1, "drift_minus_placebo"] == pytest.approx(-0.10)
+    # Event 2, the away team: the mirror image.
+    assert d.loc[2, "drift"] == pytest.approx(+0.10)
+    # Event 3: flat path. Its placebo window ends on step 760, which has a midpoint.
+    assert d.loc[3, "drift"] == pytest.approx(0.0) and d.loc[3, "placebo_drift"] == pytest.approx(0.0)
+    # Event 4: released 100 minutes before tipoff, so 120 minutes later is after tipoff.
+    assert d.loc[4, "step_120"] < 0 and np.isnan(d.loc[4, "drift"])
+    # Event 5: the 120-minute step is 900, which has no midpoint.
+    assert d.loc[5, "step_120"] == 900 and np.isnan(d.loc[5, "drift"])
+
+
+def test_drift_counts_and_tests():
+    d = ia.drift_changes(drift_events(), study_paths())
+    counts = ia.drift_counts(d).set_index("step")["count"]
+    assert counts["events of the main window (plan 10.4)"] == 5
+    assert counts["120-minute step after tipoff (no drift)"] == 1
+    assert counts["midpoint missing at 30 or 120 minutes (no drift)"] == 1
+    assert counts["events with a drift"] == 3
+    assert counts["game dates of the events with a drift"] == 2
+    results, tests = ia.drift_tests(d, n_boot=50, seed=1)
+    r = results.set_index("statistic")
+    assert r.loc["drift", "n_events"] == 3 and r.loc["drift", "mean"] == pytest.approx(0.0)
+    assert r.loc["drift_minus_placebo", "tested"] == 1 and r.loc["placebo_drift", "tested"] == 0
+    assert np.isnan(r.loc["placebo_drift", "p_bootstrap"])           # a number, not a test
+    assert tests["test_id"].tolist() == ["exploratory_injury_drift_mean",
+                                         "exploratory_injury_drift_minus_placebo"]
+    assert (tests["role"] == "exploratory").all() and (tests["part"] == "injury_drift").all()

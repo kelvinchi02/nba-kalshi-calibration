@@ -1,0 +1,7 @@
+step,count
+events of the main window (plan 10.4),302
+120-minute step after tipoff (no drift),194
+midpoint missing at 30 or 120 minutes (no drift),0
+events with a drift,108
+game dates of the events with a drift,73
+"of those, with the placebo drift",108

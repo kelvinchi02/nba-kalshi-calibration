@@ -438,3 +438,94 @@ def status_split(changes: pd.DataFrame, n_boot: int = B,
                     f"{text}", "the mean is 0", len(x), rec["mean"], boot, unit="events"))
             results.append(rec)
     return pd.DataFrame(results), all_tests.mark_exploratory(all_tests.table(rows))
+
+
+# ================================================================ exploratory (plan 11.6)
+
+DRIFT_PART = "injury_drift"                 # Stage 11 part E
+DRIFT_FROM_MIN, DRIFT_TO_MIN = 30, 120      # the drift window, in minutes after the release
+
+
+def drift_steps(minutes_before_tipoff: float, shift: float = 0.0) -> dict:
+    """Grid steps of one event's drift window, with every time moved `shift` minutes earlier.
+
+    start  first step at or after 30 minutes after the release (the price after of 10.4)
+    end    first step at or after 120 minutes after the release
+    A negative step lies after tipoff, where the price path has ended.
+    """
+    m = minutes_before_tipoff + shift
+    return {"start": step_at_or_after(m - DRIFT_FROM_MIN),
+            "end": step_at_or_after(m - DRIFT_TO_MIN)}
+
+
+def drift_changes(changes: pd.DataFrame, paths: pd.DataFrame) -> pd.DataFrame:
+    """Per main-window event: the drift from 30 to 120 minutes after the release and the
+    same window 3 hours earlier (plan 11.6). Missing where a step is after tipoff or has
+    no midpoint."""
+    lookup = team_price_lookup(paths)
+    main = study_samples(changes)["main"]
+    rows = []
+    for e in main.itertuples(index=False):
+        rec = {"event_id": e.event_id, "game_id": e.game_id, "game_date": e.game_date,
+               "team": e.team, "side": e.side, "minutes_before_tipoff": e.minutes_before_tipoff}
+        for prefix, shift in (("", 0.0), ("placebo_", float(PLACEBO_SHIFT_MIN))):
+            s = drift_steps(e.minutes_before_tipoff, shift)
+            start = team_price(lookup, e.game_id, e.side, s["start"])
+            end = team_price(lookup, e.game_id, e.side, s["end"])
+            rec |= {f"{prefix}step_30": s["start"], f"{prefix}step_120": s["end"],
+                    f"{prefix}price_30": start, f"{prefix}price_120": end,
+                    f"{prefix}drift": end - start}
+        rows.append(rec)
+    out = pd.DataFrame(rows)
+    out["drift_minus_placebo"] = out["drift"] - out["placebo_drift"]
+    return out
+
+
+def drift_counts(drift: pd.DataFrame) -> pd.DataFrame:
+    """How many of the main-window events have a drift, and why the others do not."""
+    after_tipoff = drift["step_120"] < 0
+    has = drift["drift"].notna()
+    rows = [("events of the main window (plan 10.4)", len(drift)),
+            ("120-minute step after tipoff (no drift)", int(after_tipoff.sum())),
+            ("midpoint missing at 30 or 120 minutes (no drift)", int((~after_tipoff & ~has).sum())),
+            ("events with a drift", int(has.sum())),
+            ("game dates of the events with a drift", drift.loc[has, "game_date"].nunique()),
+            ("of those, with the placebo drift", int((has & drift["placebo_drift"].notna()).sum()))]
+    return pd.DataFrame(rows, columns=["step", "count"])
+
+
+# test_id, column, description, in the tests table or reported as a number only
+DRIFT_ROWS = (
+    ("exploratory_injury_drift_mean", "drift",
+     "mean change of the affected team's price, 30 to 120 minutes after release", True),
+    ("exploratory_injury_drift_placebo_mean", "placebo_drift",
+     "mean placebo drift, the same window 3 hours earlier", False),
+    ("exploratory_injury_drift_minus_placebo", "drift_minus_placebo",
+     "mean of drift minus placebo drift", True),
+)
+
+
+def drift_tests(drift: pd.DataFrame, n_boot: int = B,
+                seed: int = SEED) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(results table, tests in the common layout, marked exploratory).
+
+    The events are those with a drift. The placebo mean is in the results table with its
+    interval and is not a test (plan 11.6)."""
+    has = drift[drift["drift"].notna()]
+    results, rows = [], []
+    for test_id, column, text, is_test in DRIFT_ROWS:
+        x = has.dropna(subset=[column])
+        boot = bootstrap_mean(x, column, n_boot=n_boot, seed=seed)
+        estimate = float(x[column].mean())
+        results.append({"statistic": column, "tested": int(is_test), "n_events": len(x),
+                        "n_dates": x["game_date"].nunique(), "mean": estimate,
+                        "median": float(x[column].median()), "sd": float(x[column].std(ddof=1)),
+                        "share_negative": float((x[column] < 0).mean()),
+                        "share_zero": float((x[column] == 0).mean()),
+                        "boot_lo": float(boot.quantile(0.025)),
+                        "boot_hi": float(boot.quantile(0.975)),
+                        "p_bootstrap": bootstrap_p_value(boot) if is_test else np.nan})
+        if is_test:
+            rows.append(all_tests.bootstrap_row(DRIFT_PART, test_id, text, "the mean is 0",
+                                                len(x), estimate, boot, unit="events"))
+    return pd.DataFrame(results), all_tests.mark_exploratory(all_tests.table(rows))
