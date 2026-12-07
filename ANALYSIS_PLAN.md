@@ -785,3 +785,5 @@ Part F (11.8), notebook 15: the tests ran as planned, and the stopping rule was 
 - The market's date is the US Eastern date of its game start time. The date in the event's name is not used: for the first weeks of the season it is the UTC date. The official NBA tipoff is the cut for every game, also in the 17 games where Polymarket's own start time differs from it by more than 15 minutes.
 - No game fails the 60-minute rule: the oldest last trade is 40 minutes before tipoff.
 - Files beyond the plan's list, saved because every table shown is saved: `data/processed/polymarket_unmatched_markets_2025_26.csv` (the 15 listed markets that are not used, each with the reason), `results/polymarket_coverage_by_month.csv`, `results/polymarket_trade_age.csv`, `results/polymarket_calibration_lr.csv` and `results/polymarket_encompassing_vwap.csv` (the planned secondary model with the backup price).
+
+All tests (11.9), notebook 16: neither G nor F was stopped, so the Holm family has all 5 primary tests and did not shrink. `results/stage11_all_tests.csv` holds 39 tests: 5 primary, 32 secondary and the 2 exploratory tests of Part E.

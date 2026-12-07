@@ -2,7 +2,7 @@
 
 Data pipeline for the STSCI 4981/5981 final project. The research question: are Kalshi NBA game prices before tipoff well calibrated, and are popular teams overpriced?
 
-Stages 2 to 7 collect and clean the data, as scripts. The data used for analysis is frozen at git tag `data-v1`. The analysis runs in the notebooks in [notebooks/](notebooks/) and follows [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md), which is committed before any result is computed. Stage 8 covers the EDA and calibration at tipoff (horizon 0). Stage 9 covers the popularity bias test, the comparison of horizons and a trading strategy backtest. Two exploratory checks were added after the Stage 9 results were seen. They are labeled as exploratory in the plan and in the notebooks. Stage 10 adds four extensions: line movement, information arrival (with an injury report event study), subgroups, and a replication on the start of the 2026-27 season. The 2026-27 data is frozen at git tag `data-v2`. Two more exploratory checks were added after the Stage 10 results were seen (injury events by the player's previous status, and the calibration slope by month).
+Stages 2 to 7 collect and clean the data, as scripts. The data used for analysis is frozen at git tag `data-v1`. The analysis runs in the notebooks in [notebooks/](notebooks/) and follows [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md), which is committed before any result is computed. Stage 8 covers the EDA and calibration at tipoff (horizon 0). Stage 9 covers the popularity bias test, the comparison of horizons and a trading strategy backtest. Two exploratory checks were added after the Stage 9 results were seen. They are labeled as exploratory in the plan and in the notebooks. Stage 10 adds four extensions: line movement, information arrival (with an injury report event study), subgroups, and a replication on the start of the 2026-27 season. The 2026-27 data is frozen at git tag `data-v2`. Two more exploratory checks were added after the Stage 10 results were seen (injury events by the player's previous status, and the calibration slope by month). Stage 11 was also added after the Stage 10 results were seen, with its plan committed before it was run. It holds benchmarks (a public statistics model, a sportsbook line, Polymarket), an out of sample check on the 2025-26 play-in and playoffs, and robustness checks. The postseason data is frozen at git tag `data-v3`.
 
 ## For a grader: where to start
 
@@ -22,8 +22,14 @@ Open them in this order. Each one starts with its question and the plan section 
 8. [notebooks/08_subgroups.ipynb](notebooks/08_subgroups.ipynb): calibration by trading volume, season half and rest. (Stage 10)
 9. [notebooks/09_replication.ipynb](notebooks/09_replication.ipynb): the same checks on the start of the 2026-27 season. (Stage 10)
 10. [notebooks/10_all_tests.ipynb](notebooks/10_all_tests.ipynb): every Stage 10 test in one table, with Holm adjusted p values. Start here for the Stage 10 summary.
+11. [notebooks/11_robustness.ipynb](notebooks/11_robustness.ipynb): calibration with the last trade price and the 10-minute VWAP in place of the midpoint, and the seasonal effect in probability terms. (Stage 11)
+12. [notebooks/12_model_benchmark.ipynb](notebooks/12_model_benchmark.ipynb): the Kalshi price against a forecast from public team statistics. (Stage 11)
+13. [notebooks/13_playoffs.ipynb](notebooks/13_playoffs.ipynb): calibration in the 2025-26 play-in and playoffs. (Stage 11)
+14. [notebooks/14_sportsbook.ipynb](notebooks/14_sportsbook.ipynb): the Kalshi price against a sportsbook closing line. (Stage 11)
+15. [notebooks/15_polymarket.ipynb](notebooks/15_polymarket.ipynb): the Kalshi price against the Polymarket price. (Stage 11)
+16. [notebooks/16_stage11_all_tests.ipynb](notebooks/16_stage11_all_tests.ipynb): every Stage 11 test in one table, with Holm adjusted p values. Start here for the Stage 11 summary.
 
-[ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) is the plan the notebooks follow. Each stage's section was committed before its results were computed. Changes are listed at the end under "Deviations", and work added after results were seen is under the two "Exploratory" headings and in clearly labeled sections at the end of notebooks 03, 05, 07 and 08.
+[ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) is the plan the notebooks follow. Each stage's section was committed before its results were computed. Changes are listed at the end under "Deviations", and work added after results were seen is under the two "Exploratory" headings, under "Stage 11, added after Stage 10 results", and in clearly labeled sections at the end of notebooks 03, 05, 07 and 08.
 
 ### Running the notebooks yourself
 
@@ -32,13 +38,13 @@ The notebooks need only the files in `data/processed/`, which are in the repo. T
 ```bash
 uv sync                                   # or: python -m venv .venv, then pip install -r requirements.txt
 export PYTHONUTF8=1                       # PowerShell: $env:PYTHONUTF8 = "1"
-python scripts/run_notebooks.py           # runs 01 to 10 in order, about a minute
+python scripts/run_notebooks.py           # runs 01 to 16 in order, about two minutes
 python -m pytest -q                       # the tests
 ```
 
 Use the Python of the project's `.venv` for both commands. `run_notebooks.py` runs every notebook top to bottom in a fresh kernel, stops with an error if any cell fails, and saves each notebook with its outputs. On unchanged data it reproduces the committed notebooks and the files in `results/` byte for byte.
 
-To run one by hand instead, open it in Jupyter or VS Code, choose the project's `.venv` as the kernel, and run all cells from the top. Run them in number order: notebook 10 reads the test tables that notebooks 06 to 09 save, and the other notebooks do not depend on each other.
+To run one by hand instead, open it in Jupyter or VS Code, choose the project's `.venv` as the kernel, and run all cells from the top. Run them in number order: notebook 10 reads the test tables that notebooks 06 to 09 save, notebook 16 reads those of notebooks 07 and 11 to 15, and the other notebooks do not depend on each other.
 
 ### Where each figure in `results/` comes from
 
@@ -63,14 +69,18 @@ Every figure is written by one notebook cell and shown right below it. The table
 | `subgroups_calibration_rest.png` | 08 | 5. Rest | Calibration with and without a team on a back to back |
 | `exploratory_slope_by_month.png` | 08 | Exploratory: calibration slope by month | The calibration slope b by month (exploratory) |
 | `replication_calibration_plot.png` | 09 | 2. Calibration at tipoff | Observed home-win rate against price in 5 bins, 248 games of 2026-27 |
+| `seasonal_fitted_probability.png` | 11 | 4. Part D: the seasonal effect in probability terms | Fitted home-win probability against price, early and late half of 2025-26 |
+| `playoffs_calibration_plot.png` | 13 | 2. Calibration at tipoff | Observed home-win rate against price in 5 bins, 87 postseason games |
+| `polymarket_gap.png` | 15 | 4. The gap between the two prices | Histogram of the Kalshi price minus the Polymarket price at tipoff |
 
-Notebooks 05 and 10 produce tables only. The figure code is in `src/` (for example `src/calibration.py` and `src/subgroups.py`), and the notebooks call it. [Output files](#output-files) below lists every table.
+Notebooks 05, 10, 12, 14 and 16 produce tables only. The figure code is in `src/` (for example `src/calibration.py` and `src/subgroups.py`), and the notebooks call it. [Output files](#output-files) below lists every table.
 
 ### Versions
 
 - `data-v1`: the 2025-26 data, frozen before any analysis.
 - `data-v2`: the 2026-27 data, pulled once on November 23, 2026.
-- `results-v1`: the commit with the final results. Commits after it change documentation only.
+- `data-v3`: the 2025-26 play-in and playoff data, pulled once on December 7, 2026.
+- `results-v1`: the commit with the final results of Stages 8 to 10. Stage 11 was added after it: its plan, data and results are in the commits that follow.
 
 ## Setup
 
@@ -126,8 +136,11 @@ Run each command from the repo root with the venv's Python and `PYTHONUTF8=1`. S
 | 10 | 10 | `python src/player_minutes.py` | Minutes per player per game, from stats.nba.com via `nba_api`. `--cached` rebuilds without a request. |
 | 11 | 10 | `python src/injury_events.py` | Turns the parsed injury reports into one row per status change. Writes `data/processed/injury_status_changes_2025_26.csv`. |
 | 12 | 10 | the 2026-27 season (below) | Steps 1 to 5 again with `--season 2026-27`. |
-| 13 | 8, 9, 10 | `python scripts/run_notebooks.py` | Runs every notebook in `notebooks/` top to bottom, in name order, and saves each with its outputs. Writes `results/`. See [Notebooks](#notebooks). |
-| 14 | tests | `python -m pytest -q` | Tests for: no-leakage time windows, VWAP, spread, normalization, pregame de-duplication, CSV round trip, CSV-vs-parquet equality, the statistics in `stats_tools.py` (Wilson, Brier, clustered logit, LR test, block bootstrap, bootstrap p value, joint Wald test, Holm) on synthetic data, the EDA and calibration tables, the Stage 9 code (popularity gaps and model, horizon comparison, strategy rule and fees) and the Stage 10 code (season settings, price paths, line movement, subgroups, replication, injury events, event study, the common tests table) on hand-made data, the notebook runner, and that `requirements.txt` matches `pyproject.toml`. |
+| 13 | 11 | the 2025-26 postseason (below) | Steps 1 to 4 again with `--season-phase postseason`. |
+| 14 | 11 | `python src/pull_espn_odds.py` | Sportsbook moneylines of the 2025-26 regular season from ESPN's public endpoints. Writes `data/processed/espn_moneylines_2025_26.csv`. `--cached` rebuilds from the raw cache. |
+| 15 | 11 | `python src/pull_polymarket.py` | Polymarket's game-winner markets of the 2025-26 regular season and their trades before tipoff, from Polymarket's public endpoints. Writes `data/processed/polymarket_prices_2025_26.csv`. `--cached` rebuilds from the raw cache. |
+| 16 | 8, 9, 10, 11 | `python scripts/run_notebooks.py` | Runs every notebook in `notebooks/` top to bottom, in name order, and saves each with its outputs. Writes `results/`. See [Notebooks](#notebooks). |
+| 17 | tests | `python -m pytest -q` | Tests for: no-leakage time windows, VWAP, spread, normalization, pregame de-duplication, CSV round trip, CSV-vs-parquet equality, the statistics in `stats_tools.py` (Wilson, Brier, clustered logit, LR test, block bootstrap, bootstrap p value, joint Wald test, Holm) on synthetic data, the EDA and calibration tables, the Stage 9 code (popularity gaps and model, horizon comparison, strategy rule and fees) the Stage 10 code (season settings, price paths, line movement, subgroups, replication, injury events, event study, the common tests table) and the Stage 11 code (alternative prices, fitted probabilities, the encompassing model, the statistics model, the season phase and the playoff sample, the drift after injury reports, moneylines and margins, Polymarket matching and prices) on hand-made data, the notebook runner, and that `requirements.txt` matches `pyproject.toml`. |
 
 With the raw cache present, rebuilding from Stage 3 makes no network calls apart from the Kalshi cutoff check in Stage 4:
 
@@ -154,6 +167,19 @@ python src/quality_report.py --season 2026-27
 
 A season still being played needs `--through`. The games table then holds the final games up to that US Eastern date, and that date ends the season for every later step. The committed 2026-27 files were pulled once, on November 23, 2026, with the cutoff November 22 (248 games). They are frozen at tag `data-v2` and are not extended.
 
+### The 2025-26 postseason
+
+The same scripts take `--season-phase postseason` for the play-in and the playoffs (NBA game ID prefixes 005 and 004). The postseason is a separate dataset: its file names end in the season and `_postseason` (`game_map_2025_26_postseason.csv`, ...), and the regular-season files are not touched. `pull_kalshi.py` already has a `--phase` option for its two pull phases, which is why this one is called `--season-phase`.
+
+```bash
+python src/nba_schedule.py --season-phase postseason
+python src/match_games.py --season-phase postseason
+python src/pull_kalshi.py --season-phase postseason
+python src/build_snapshots.py --season-phase postseason
+```
+
+The committed postseason files were pulled once, on December 7, 2026, and are frozen at tag `data-v3`.
+
 ### The injury report environment
 
 `nbainjuries`, the package that reads the NBA's injury report files, needs pandas below 3.0, and this project uses pandas 3. So the fetch runs in its own small uv project in `envs/injuries/` (its own `pyproject.toml`, `uv.lock` and `.venv`). It only writes files. It needs a Java runtime on the PATH, because the PDF tables are read with tabula.
@@ -172,7 +198,9 @@ Whole-season runtimes on a home connection:
 - Price paths: about 3 minutes.
 - Injury reports: about 25 minutes to download and 15 minutes to parse.
 - 2026-27 pull: about 15 minutes for 496 markets (the live trade endpoint is rate-limited more tightly).
-- Notebooks: about a minute in total, most of it the bootstrap replicates.
+- ESPN moneylines: about 6 minutes (1,230 game summaries at 4 requests/s).
+- Polymarket: about 8 minutes (1,227 markets, 5 to 10 pages of trades each).
+- Notebooks: about two minutes in total, most of it the bootstrap replicates.
 
 ## Notebooks
 
@@ -185,14 +213,19 @@ The analysis lives in `notebooks/`. Read and run them in this order:
 | `03_popularity.ipynb` | Are popular teams overpriced? Two popularity measures (trading volume and metro population), a logistic model with the popularity gap, and a date-block bootstrap. | 9.1 |
 | `04_horizons.ipynb` | How do the 24h, 6h and 1h prices compare with tipoff? Brier score and calibration at each horizon, paired bootstrap of the Brier differences, and a tight-spread check. | 9.2 |
 | `05_strategy.ipynb` | Does buying the less popular team at tipoff make money after fees? One fixed rule, a benchmark without the filter, and the same rule with metro population. | 9.3 |
-
 | `06_line_movement.ipynb` | Does the price move from 24h before tipoff to tipoff hold information the tipoff price missed? | 10.3 |
 | `07_information_arrival.ipynb` | When do prices move in the 24 hours before tipoff? How does a team's price move when the injury report rules a key player Out? | 10.4 |
 | `08_subgroups.ipynb` | Is the tipoff price differently calibrated by trading volume, season half, or back to back games? | 10.5 |
 | `09_replication.ipynb` | Do calibration, the popularity effect and the opposite trading rule hold on the start of 2026-27? | 10.6 |
 | `10_all_tests.ipynb` | Every Stage 10 test in one table, with Holm adjusted p values across the 8 primary tests. Fits no model. | 10.1, 10.7 |
+| `11_robustness.ipynb` | Does calibration at tipoff hold with the last trade price or the 10-minute VWAP in place of the midpoint? What does the early and late season difference mean for a team priced at 0.6, 0.7 or 0.8? | 11.2, 11.3 |
+| `12_model_benchmark.ipynb` | Does a forecast from public team statistics contain anything the Kalshi price does not? | 11.4 |
+| `13_playoffs.ipynb` | Are the tipoff prices calibrated in the 2025-26 play-in and playoffs? | 11.5 |
+| `14_sportsbook.ipynb` | Does a sportsbook closing line contain anything the Kalshi price does not? | 11.7 |
+| `15_polymarket.ipynb` | Does the Polymarket price contain anything the Kalshi price does not, and how far apart are the two? | 11.8 |
+| `16_stage11_all_tests.ipynb` | Every Stage 11 test in one table, with Holm adjusted p values across the 5 primary tests. Fits no model. | 11.1, 11.9 |
 
-Notebooks 03 and 05 each end with a section headed "Exploratory (not in the Stage 9 plan)". Those sections follow the plan's "Exploratory, added after Stage 9 results" heading and were added after the planned results were seen. Notebooks 07 and 08 each end with a section headed "Exploratory (not in the Stage 10 plan)", which follows the plan's "Exploratory, added after Stage 10 results" heading.
+Notebooks 03 and 05 each end with a section headed "Exploratory (not in the Stage 9 plan)". Those sections follow the plan's "Exploratory, added after Stage 9 results" heading and were added after the planned results were seen. Notebooks 07 and 08 each end with a section headed "Exploratory (not in the Stage 10 plan)", which follows the plan's "Exploratory, added after Stage 10 results" heading. Notebook 07 also ends with the section "Exploratory (Stage 11, part E): drift after the report" (plan 11.6). Notebooks 11 to 16 are Stage 11, which was added after the Stage 10 results were seen.
 
 To run all of them from the repo root:
 
@@ -204,7 +237,7 @@ python scripts/run_notebooks.py 02_calibration    # only the named ones
 The script executes each notebook in a fresh kernel with nbconvert and saves it in place with its outputs. If any cell raises an error, it prints the error and exits with code 1. You can also open a notebook in Jupyter or VS Code and run it yourself. Use the project's `.venv` as the kernel.
 
 How the notebooks are organized:
-- They read only the CSVs in `data/processed/`, so they run on a fresh clone without the raw cache. The example price path in notebook 01 comes from `data/processed/example_price_path.csv`. Notebook 10 reads the test tables that notebooks 06 to 09 save in `results/`, so it runs after them.
+- They read only the CSVs in `data/processed/`, so they run on a fresh clone without the raw cache. The example price path in notebook 01 comes from `data/processed/example_price_path.csv`. Notebook 10 reads the test tables that notebooks 06 to 09 save in `results/`, so it runs after them. Notebook 16 does the same with notebooks 07 and 11 to 15.
 - The statistics are imported from `src/` and are not written out in the notebooks. `src/stats_tools.py` holds the shared ones: Wilson interval, Brier score, logistic regression with clustered standard errors, likelihood ratio test and block bootstrap by date.
 - Each notebook opens with its question and the plan section it follows. Each result is followed by a short explanation.
 - Random steps use seed 4981, as in the plan.
@@ -239,6 +272,14 @@ nba-kalshi-calibration/
     information_arrival.py  Stage 10: when prices move, and the event study, used by notebook 07
     subgroups.py         Stage 10: splits and interaction models, used by notebook 08
     replication.py       Stage 10: the 2026-27 checks, used by notebook 09
+    robustness.py        Stage 11: alternative prices and fitted probabilities, used by notebook 11
+    encompassing.py      Stage 11: the Kalshi price against a second forecast, used by notebooks 12, 14, 15
+    model_benchmark.py   Stage 11: the public statistics model, used by notebook 12
+    playoffs.py          Stage 11: the postseason sample and its calibration, used by notebook 13
+    pull_espn_odds.py    Stage 11: sportsbook moneylines from ESPN
+    sportsbook.py        Stage 11: moneylines, margin and the book's price, used by notebook 14
+    pull_polymarket.py   Stage 11: Polymarket markets and trades before tipoff
+    polymarket.py        Stage 11: Polymarket matching, prices and the price gap, used by notebook 15
     kalshi_client.py     shared: Kalshi client (rate limit, retries, pagination, optional signing)
     csv_io.py            shared: CSV read/write conventions for data/processed and results
     plot_style.py        shared: figure colors and matplotlib style
@@ -261,6 +302,12 @@ nba-kalshi-calibration/
     08_subgroups.ipynb            calibration by volume, season half and rest
     09_replication.ipynb          2026-27 replication
     10_all_tests.ipynb            all Stage 10 tests with Holm adjusted p values
+    11_robustness.ipynb           other prices at tipoff, the seasonal effect in probability terms
+    12_model_benchmark.ipynb      Kalshi against a public statistics model
+    13_playoffs.ipynb             calibration in the play-in and playoffs
+    14_sportsbook.ipynb           Kalshi against a sportsbook line
+    15_polymarket.ipynb           Kalshi against Polymarket
+    16_stage11_all_tests.ipynb    all Stage 11 tests with Holm adjusted p values
   tests/
     conftest.py          puts src/ and tests/ on the import path
     fingerprint.py       type-aware DataFrame fingerprint helper
@@ -280,7 +327,12 @@ nba-kalshi-calibration/
     test_subgroups.py    group definitions, interaction model, joint test, bootstrap
     test_replication.py  2025-26 measure and threshold, opposite rule, benchmark
     test_injury_events.py  status changes, release time, name matching, key players, events
-    test_information_arrival.py  step changes, window shares, event windows, placebo, paths
+    test_information_arrival.py  step changes, window shares, event windows, placebo, paths, drift
+    test_stage11_tools.py  alternative prices, fitted probabilities, encompassing model, Stage 11 family
+    test_model_benchmark.py  point differential feature, expanding window, eligible games
+    test_playoffs.py     season phase of the pipeline, series clusters, the playoff sample
+    test_sportsbook.py   moneyline parsing, timing label, provider, margin, ESPN matching
+    test_polymarket.py   market list, matching, last trade and VWAP before tipoff, the trades walk
     test_dependencies.py requirements.txt and pyproject.toml list the same packages
     fixtures/processed_fingerprint.json
   results/               committed analysis tables (CSV) and figures (PNG)
@@ -391,6 +443,27 @@ Row-level flags:
 
 **2026-27 files** (Stage 10, tag `data-v2`): `nba_games_2026_27.csv`, `game_map_2026_27.csv`, `snapshots_2026_27.csv`, `match_report_2026_27.md` and `quality_report_2026_27.md`. Same columns and rules as the 2025-26 files, for the 248 final games up to November 22, 2026.
 
+**2025-26 postseason files** (Stage 11, tag `data-v3`): `nba_games_2025_26_postseason.csv`, `game_map_2025_26_postseason.csv`, `snapshots_2025_26_postseason.csv` and `match_report_2025_26_postseason.md`. Same columns and rules as the regular-season files, for the 91 play-in and playoff games. 87 have a Kalshi event. Four of the five Game 7s have none.
+
+**`espn_moneylines_2025_26.csv`** (Stage 11): one row per regular-season game with ESPN's event and the sportsbook line from its `pickcenter` field. Written by `src/pull_espn_odds.py`.
+- `espn_event_id`, `espn_event_utc`: ESPN's event and its start time.
+- `provider_id`, `provider_name`: the sportsbook (DraftKings in every game with a line).
+- `home_ml`, `away_ml`, `label`: the American moneylines used and their timing label (`close`). ESPN gives no time for the line.
+- `home_ml_open`, `away_ml_open`: the opening line, recorded and not used. `home_ml_unlabeled`, `away_ml_unlabeled`: the moneyline fields without a label.
+- `retrieved_date`: the date the line was read.
+- The line columns are empty for the games before November 24, 2025, for which ESPN returns no line.
+- `espn_moneyline_providers_2025_26.csv` counts the main-sample games with a two-sided line per provider.
+
+**`polymarket_prices_2025_26.csv`** (Stage 11): one row per regular-season game with its Polymarket game-winner market and the prices before tipoff. Written by `src/pull_polymarket.py`.
+- `poly_markets`: Polymarket game-winner markets found for the game's date and teams. A game with two gets neither.
+- `poly_event_id`, `poly_slug`, `condition_id`, `home_outcome`: the market and the name of its home team outcome.
+- `poly_start_utc`, `poly_tipoff_shift_min`: Polymarket's game start time and its difference from the official tipoff. The official tipoff is the one used.
+- `p_poly_last`, `last_trade_utc`, `last_trade_age_min`: the home price of the last trade strictly before the official tipoff, its time and its age at tipoff. A trade of the away outcome at price x counts as 1 − x.
+- `usable`: 1 when that trade is at most 60 minutes before tipoff.
+- `n_trades_60m`: trades in the hour before tipoff. `n_trades_10m`, `size_10m`, `p_poly_vwap_10m`: count, size and size-weighted home price of the trades in the 10 minutes before tipoff.
+- `n_trades_after_tipoff`, `pages_read`, `read_complete`: how far the trade list was read. `retrieved_date`: the date it was read.
+- `polymarket_unmatched_markets_2025_26.csv` lists the game-winner markets in the listing that are not used, each with a `reason`.
+
 **Injury report files** (Stage 10):
 - `injury_report_snapshots_2025_26.csv`: one row per snapshot file of the official NBA injury report. `scheduled_time_et` is the report time in the file name, `posted_utc` the time the file was posted on the server, `on_server` and `parsed` say whether it exists and was read.
 - `injury_status_changes_2025_26.csv`: one row each time a player's status for a game differs between two consecutive parsed snapshots. `prev_status` and `status` are empty when the player is not listed. `team_submitted_prev` says whether his team had already submitted its report in the earlier snapshot, and `first_out` marks the first snapshot in which he is Out for that game.
@@ -451,6 +524,16 @@ Exploratory, added after the Stage 10 results (plan heading "Exploratory, added 
 - `exploratory_slope_by_month.csv` and `exploratory_slope_by_month.png`: the calibration slope b by calendar month of 2025-26, with clustered intervals (check X2, notebook 08).
 - `stage10_tests_exploratory_information_arrival.csv`, `stage10_tests_exploratory_subgroups.csv`: the tests of the two checks in the common layout. They are in `stage10_all_tests.csv` with the role `exploratory` and no Holm adjustment.
 
+Stage 11 (plan section "Stage 11, added after Stage 10 results"):
+- `stage11_all_tests.csv`: every Stage 11 test with its estimate, interval, raw p value and, for the 5 primary tests, the Holm adjusted p value (notebook 16). Same columns as `stage10_all_tests.csv`. `stage11_tests_<part>.csv` are the same rows per part, before the adjustment.
+- Notebook 11, part C, 1,229 games: `robustness_price_counts.csv`, `robustness_price_difference.csv` (each price against the midpoint), `robustness_price_brier.csv`, `robustness_price_logistic.csv`, `robustness_price_lr_test.csv` and `robustness_price_bootstrap.csv` (calibration with the midpoint, the last trade and the 10-minute VWAP).
+- Notebook 11, part D: `seasonal_fitted_probability.csv` (fitted home-win probability at prices 0.6, 0.7 and 0.8 for each season half and month, with bootstrap intervals), `seasonal_fitted_curve.csv` and `seasonal_fitted_probability.png`.
+- Notebook 12, 1,074 games: `model_benchmark_counts.csv`, `model_benchmark_forecasts.csv` (one row per eligible game with the model's forecast), `model_benchmark_brier.csv`, `model_benchmark_brier_diff.csv`, `model_benchmark_encompassing.csv` (a, b and k) and `model_benchmark_single_fits.csv` (each forecast alone and both, with log-likelihoods).
+- Notebook 13, 87 postseason games: `playoffs_sample_counts.csv`, `playoffs_brier.csv`, `playoffs_logistic.csv`, `playoffs_lr_test.csv`, `playoffs_bootstrap.csv`, `playoffs_calibration_bins.csv`, `playoffs_calibration_plot.png` and `playoffs_slope_width.csv`.
+- Notebook 07, new section: `exploratory_injury_drift.csv` and `exploratory_injury_drift_counts.csv` (the drift 30 to 120 minutes after an injury report).
+- Notebook 14, 972 games: `sportsbook_coverage.csv`, `sportsbook_coverage_by_month.csv`, `sportsbook_margin.csv`, `sportsbook_brier.csv`, `sportsbook_brier_diff.csv`, `sportsbook_calibration.csv`, `sportsbook_calibration_lr.csv`, `sportsbook_encompassing.csv` and `sportsbook_single_fits.csv`.
+- Notebook 15: `polymarket_coverage.csv`, `polymarket_coverage_by_month.csv`, `polymarket_trade_age.csv` (age of the last trade before tipoff), `polymarket_brier.csv`, `polymarket_brier_diff.csv`, `polymarket_gap.csv` and `polymarket_gap.png` (Kalshi minus Polymarket), `polymarket_calibration.csv`, `polymarket_calibration_lr.csv`, `polymarket_encompassing.csv`, `polymarket_encompassing_vwap.csv` (the same model with the 10-minute VWAP) and `polymarket_single_fits.csv`.
+
 ### `data/raw/` (gitignored, needed to rebuild without re-pulling)
 
 - `kalshi_markets_KXNBAGAME.json`: the Kalshi market list.
@@ -459,6 +542,8 @@ Exploratory, added after the Stage 10 results (plan heading "Exploratory, added 
 - `nba_schedule_2025_26.json`: the raw stats.nba.com response, used by `--cached`.
 - `kalshi_markets_KXNBAGAME_2026_27.json`, `nba_schedule_2026_27.json`: the same for 2026-27. The 2026-27 market files share the two `kalshi/` folders.
 - `player_gamelog_2025_26.json`: the raw player game log response.
+- `espn/scoreboard/<YYYYMMDD>.json.gz`, `espn/summary/<event_id>.json.gz`: ESPN's events per date and the `pickcenter` and `odds` fields of each game summary.
+- `polymarket/events.json.gz`, `polymarket/trades/<conditionId>.json.gz`: the listed Polymarket events with their game-winner markets, and each market's trades before tipoff as far back as they were read.
 - `injury_reports/`: the downloaded report PDFs, the download and parse logs, and every parsed row (`injury_report_rows_2025_26.csv.gz`).
 
 ### `logs/` (gitignored)
