@@ -502,6 +502,218 @@ Reason: the season-half test of 10.5 found a lower slope in the early half of 20
 - Notebook 08: `results/exploratory_slope_by_month.csv`, `results/exploratory_slope_by_month.png`.
 - The tests of the two checks are saved in the common layout as `results/stage10_tests_exploratory_information_arrival.csv` and `results/stage10_tests_exploratory_subgroups.csv`, with the role `exploratory`. Notebook 10 adds them to `results/stage10_all_tests.csv`.
 
+## Stage 11, added after Stage 10 results
+
+Benchmarks, out of sample checks and robustness. **Every item in this section was added after the Stage 8, 9 and 10 results were seen**, including the exploratory checks X1 and X2. None of it was part of the plan those results were produced under, and the choice of what to add was made knowing them. The section was written and committed on 2026-12-07, before any Stage 11 result was computed and before any new data was pulled. Everything above it is unchanged, and so are the data (tags `data-v1` and `data-v2`) and every earlier result file.
+
+Run order: C, D, A, B, E, G, F. The order is set by the deadline (December 7, 2026). It does not depend on any result. Parts G and F need data from sources this project has not used before. Each is stopped if its source does not behave as described below, or if it is not finished by 2:00 PM US Eastern on December 7, 2026. A stopped part is reported under "Deviations" with what was found.
+
+### 11.1 Settings and reporting rules
+
+Settings that apply to all of Stage 11, unless a part says otherwise:
+
+- All tests are two-sided at α = 0.05.
+- Clustered standard errors use `home_team` (30 clusters). Part B clusters by playoff series.
+- Every bootstrap is the block bootstrap by `game_date`: B = 2,000 replicates, seed 4981, 95% percentile intervals. Group labels and fitted forecasts are fixed at their full-sample values in every replicate.
+- "Main sample" means the 2025-26 regular-season games with `main_sample == 1` at horizon 0 (1,229 games). y is `home_win`.
+- **The Kalshi price** in parts A, G and F is `p_home`, the project's main price: the normalized bid/ask midpoint from the last quote strictly before the official tipoff.
+- A game whose price for a part is missing, or not strictly between 0 and 1, is dropped from that part and counted.
+- A replicate in which a model cannot be fitted is dropped, and the number dropped is reported.
+
+Primary tests (the Holm family, 5 tests, adjusted together):
+
+1. A: k = 0 in the encompassing model. The public statistics model adds nothing to the Kalshi price.
+2. B: the calibration LR test of a = 0 and b = 1 on the play-in and playoff games.
+3. C: the calibration LR test of a = 0 and b = 1 at tipoff with the last trade price.
+4. G: k_book = 0. The sportsbook adds nothing to the Kalshi price.
+5. F: k_poly = 0. Polymarket adds nothing to the Kalshi price.
+
+Reporting rules:
+
+1. Every Stage 11 test is reported in `results/stage11_all_tests.csv`, in the layout of `stage10_all_tests.csv`, with its estimate, interval, raw p value and Holm adjusted p value. Nulls are reported the same way as significant results.
+2. The Holm adjustment is across the 5 primary tests, with the formula of 10.1 and m = 5. A primary test is called significant when its adjusted p value is below 0.05.
+3. If F or G is stopped, the family is the primary tests that were run (4 or 3), and this is recorded under "Deviations".
+4. Part D is descriptive and has no test. Part E is exploratory: its tests are in the table with the role `exploratory`, a raw p value and no adjustment. Every other test is secondary, with a raw p value and no adjusted one.
+5. A report made before all primary tests have run gives the raw p value and the bound min(1, 5 · p), and says that it is a bound.
+
+How the p values are computed: as in 10.1. Coefficients use the Wald z test with clustered standard errors, with the bootstrap interval next to it as a robustness check. The LR test is the test of section 2.4. Brier differences and event means use the bootstrap p value of 10.1.
+
+**Encompassing model** (parts A, G and F). For a second forecast q of the same game:
+
+  logit P(y = 1) = a + b · logit(p_kalshi) + k · logit(q)
+
+- Fit by maximum likelihood on the games that have both prices, with clustered standard errors and the block bootstrap, refitting the model in each replicate.
+- **Primary test: k = 0.** k = 0 means that, given the Kalshi price, the second forecast carries no further information about the outcome. k > 0 means it does.
+- Report a, b and k with clustered standard errors, 95% intervals, bootstrap intervals and Wald tests of a = 0, b = 1 and k = 0.
+- **Reverse reading.** The model is the same equation read from the other side: given q, does the Kalshi price add anything? That is the Wald test of b = 0 in the same fit (secondary). To show it as a model in its own right, the two one-forecast fits are also reported, logit P(y = 1) = a + b · logit(p_kalshi) and logit P(y = 1) = a + k · logit(q), each with its log-likelihood, so the gain from adding each forecast to the other can be read off. These are for interpretation only.
+
+### 11.2 Part C. Alternative prices at tipoff (notebook 11)
+
+Question: does the Stage 8 result depend on using the midpoint?
+
+- Two alternative prices from `snapshots.csv` at horizon 0, each used on its own: `p_home_last` (the last trade strictly before tipoff in each market, normalized) and `p_home_vwap_10m` (the volume-weighted trade price over the 10 minutes before tipoff, normalized).
+- Sample, per price: the main-sample games in which that price exists. Report the count and the number dropped.
+- For each price, as in Stage 8:
+  - Brier score, constant baseline, difference and skill score (2.2);
+  - a and b with clustered standard errors and Wald tests of a = 0 and b = 1 (2.3);
+  - the LR test of a = 0 and b = 1 (2.4);
+  - the block bootstrap by date (3), with intervals for the Brier scores, a, b and the LR statistic.
+- **Primary test: the LR test with `p_home_last`.** The LR test with `p_home_vwap_10m`, the Wald tests and the Brier differences against the baseline are secondary.
+- Reported next to the midpoint results of Stage 8. Where an alternative price drops games, the midpoint is also refitted on the same games, so the two columns compare prices and not samples. That refit is a companion row, not a test.
+- Descriptive, no test: for each alternative price, the mean and largest absolute difference from the midpoint `p_home_mid`, and the correlation with it.
+- No calibration plot and no bins. No test of a difference between the prices.
+
+### 11.3 Part D. The seasonal effect in probability terms (notebook 11)
+
+Descriptive only. No new model and no new test. It restates two fits that already exist.
+
+- Models: the season-half interaction model of 10.5 (early and late) and the monthly recalibration fits of X2 (five groups), refitted with the same code on the same 1,229 games.
+- For each group g, the fitted home-win probability of a home team priced at p: Λ(a_g + b_g · logit(p)), for p = 0.6, 0.7 and 0.8. Λ is the logistic function.
+- For the two halves, also the difference late − early in that fitted probability at each of the three prices. This is the 10.5 primary test put in probability units, not another test. It gets an interval and no p value.
+- Intervals: one block bootstrap by date over the whole sample. Each replicate refits each group's model on that replicate's games of the group. The group labels stay as assigned in the full sample.
+- Table: one row per group and price, with the fitted probability, the fitted probability minus the price, and the bootstrap interval.
+- Figure: fitted home-win probability against price from 0.05 to 0.95 for early and late, with pointwise bootstrap bands and the 45° line.
+- Limit on the reading: the price is the home team's. The fits have an intercept, so an away team priced at 0.6 does not get the mirror-image value. The figure covers home prices below 0.5, which are the games with an away favorite.
+
+### 11.4 Part A. The market against a public statistics model (notebook 12)
+
+Question: does a simple forecast from public team statistics contain anything that the Kalshi price does not?
+
+Model forecast:
+
+- Source: `data/processed/nba_games_2025_26.csv`, the 1,230 regular-season games with final scores. Nothing from Kalshi enters the forecast.
+- "Earlier" always means an earlier US Eastern `game_date`. A game played the same day is not earlier.
+- For each game and each team: the team's average point differential per game (its points minus its opponent's) over its earlier regular-season games of 2025-26, home and away.
+- Feature: x = home team's average − away team's average. It exists when both teams have at least one earlier game.
+- Model: logit P(y = 1) = α + β · x. The intercept α is the home court effect.
+- Expanding window: the forecast for a game on date D comes from the model fitted to the games on dates before D in which x exists. All games of one date share one fitted model. The training games are the regular-season games of the NBA file, whether or not they are in the Kalshi main sample.
+- **Eligible games:** main-sample games in which both teams have at least 10 earlier games. Report the count. Only eligible games are evaluated.
+  - The 10-game rule applies to the games that are forecast, not to the training games. A training game can have a team with fewer than 10 earlier games, and its x is then noisier. This follows the brief as written and gives every eligible game a forecast.
+- p_model is the fitted probability. It is a forecast a person could have made before the game from public box scores.
+
+On the eligible games:
+
+- Brier score of the model, of Kalshi and of the constant baseline (the home-win rate of the eligible games, as in 2.2).
+- Brier(Kalshi) − Brier(model), with the paired block bootstrap by date: each replicate draws the dates once and scores both forecasts on the same games. Interval and bootstrap p value (secondary). The forecasts are not refitted inside the bootstrap.
+- The encompassing model of 11.1 with q = p_model. **Primary test: k = 0.**
+- The reverse reading of 11.1.
+- Descriptive: the fitted α and β of the last expanding fit, the number of training games behind the first and last forecast, and the correlation between logit(p_kalshi) and logit(p_model).
+
+### 11.5 Part B. Play-in and playoffs (notebook 13)
+
+Question: are the tipoff prices calibrated in the 2025-26 postseason, which no earlier stage used?
+
+Data:
+
+- Games: the 2025-26 play-in games (NBA game ID prefix 005) and playoff games (prefix 004), with the official tipoff times and results from `nba_api` (ScheduleLeagueV2), the source of the regular season.
+- Prices: Kalshi's historical endpoints, series `KXNBAGAME`, the source of the regular season.
+- Pipeline: the existing scripts (`nba_schedule.py`, `match_games.py`, `pull_kalshi.py`, `build_snapshots.py`) with a phase parameter and no copied code. Same matching rules, cleaning, flags and snapshot logic: events settled `scalar` dropped, `postponed_window` games out of the main sample, `tipoff_moved` flagged and kept, the tipoff price taken from the last quote strictly before the official tipoff.
+- The regular-season files must stay byte identical after this change.
+- Outputs in `data/processed/`, a separate dataset: `nba_games_2025_26_postseason.csv`, `game_map_2025_26_postseason.csv`, `snapshots_2025_26_postseason.csv` and a match report. Frozen with the git tag `data-v3`.
+- Sample: the matched postseason games not flagged `postponed_window`, at horizon 0, with `p_home` present. Report the number of play-in games, playoff games and games dropped at each step.
+- A playoff game listed by Kalshi but never played (a series that ended early) is not a game and is not in the sample. The count of such events is reported.
+
+Tests, at tipoff with `p_home`:
+
+- Brier score against the constant baseline (2.2).
+- a and b (2.3), with standard errors **clustered by playoff series**. A series is the pair of teams that meet in a playoff round. Each play-in game is its own cluster. Report the number of clusters.
+- **Primary test: the LR test of a = 0 and b = 1** (2.4).
+- The block bootstrap by date, as in 10.6, for the intervals of the Brier difference, a and b. A replicate without a fit keeps its Brier scores.
+- Calibration plot with 5 equal-count bins and Wilson intervals.
+- Secondary: the Wald tests of a = 0 and b = 1, and the Brier difference against the baseline.
+- Limit on the reading: the sample is under 100 games in about 20 clusters. The notebook states this and reports the width of the interval for b next to the regular-season width.
+
+### 11.6 Part E. Drift after injury reports (exploratory, notebook 07, new section)
+
+Exploratory. Reason: 10.4 found that a team's price falls when a key player is ruled Out, measured to 30 minutes after the release. This check asks whether the price keeps moving after those 30 minutes.
+
+- Events: the 302 main-window events of 10.4. Nothing about the events or the release times changes.
+- **Drift:** the affected team's normalized midpoint 120 minutes after the release minus its value 30 minutes after the release, in probability units.
+  - With release time T, the price at 30 minutes is the price after of 10.4: the first 5-minute step at or after T + 30 min. The price at 120 minutes is the first 5-minute step at or after T + 120 min. So the window is 90 minutes long for every event.
+  - An event whose 120-minute step falls after tipoff has no drift, because the price path ends at tipoff. An event with a missing midpoint at either step has none either. Both counts are reported.
+- **Placebo drift:** the same calculation with all times moved 3 hours earlier, for the same game and team, when both midpoints exist. That is the placebo of 10.4.
+- Tests, with the block bootstrap by game date:
+  - the mean drift against zero;
+  - the mean of (drift − placebo drift) against zero, over the events that have both.
+- The mean placebo drift is reported with its bootstrap interval, as a number and not as a test.
+- Both tests have the role `exploratory`. No Holm adjustment.
+- Limit on the reading: only events released at least 2 hours before tipoff have a drift. They are a subset of the 302, and they differ from the rest in when the news came out.
+
+### 11.7 Part G. Sportsbook benchmark (notebook 14)
+
+Question: does a sportsbook line contain anything that the Kalshi price does not?
+
+Data:
+
+- Source: ESPN's public endpoints, with no account and no key.
+  - Game list: the scoreboard endpoint by date, to find ESPN's event ID of each game.
+  - Moneylines: `site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=<id>`, field `pickcenter`.
+- No paid source and no source that needs an account is used. If one seems necessary, G stops and the project owner is asked first.
+- Matching: ESPN events to NBA game IDs by US Eastern date and both teams, with an explicit table of ESPN team codes. Every unmatched game on either side is reported.
+- Provider: `pickcenter` can list more than one sportsbook. One provider is used for all games: the one with a usable two-sided moneyline in the most main-sample games. The choice uses coverage only. The provider's name is recorded.
+- Timing: the endpoint's own labels are recorded (open, current, close). The line used is the one labeled closest to tipoff: close, then current, then the unlabeled moneyline. The opening line is never used as the price. How many games use each label is reported.
+- **Stopping rule:** if fewer than half of the 1,229 main-sample games have a usable two-sided moneyline from the chosen provider, G stops and what was found is reported.
+- Saved to `data/processed/espn_moneylines_2025_26.csv`: one row per game with the event ID, the provider, both moneylines, the timing label and the date retrieved.
+
+Prices:
+
+- An American moneyline m becomes an implied probability: 100 / (m + 100) when m > 0, and |m| / (|m| + 100) when m < 0.
+- Margin of a game = the two implied probabilities added, minus 1. Report the mean margin and its range.
+- p_book = home implied probability / (home + away implied probability). This spreads the margin over the two sides in proportion.
+
+On the games with both p_book and the Kalshi price:
+
+- Brier score of the book and of Kalshi, and Brier(Kalshi) − Brier(book) with the paired block bootstrap (secondary).
+- Calibration of the book: a, b and the LR test of a = 0 and b = 1 for p_book (secondary).
+- The encompassing model of 11.1 with q = p_book. **Primary test: k_book = 0.**
+- The reverse reading of 11.1.
+- **Timing caveat, stated in the notebook:** the Kalshi price is taken just before the official tipoff. The time of the ESPN line is whatever the endpoint reports and may not be the same minute. A line set earlier than tipoff has less information than the Kalshi price, and a line updated after tipoff would have more. So a difference between the two can come from timing and not only from the venue.
+
+### 11.8 Part F. Polymarket comparison (notebook 15)
+
+Question: does the Polymarket price contain anything that the Kalshi price does not, and how far apart are the two?
+
+Data:
+
+- Market list: Polymarket's public Gamma API. The 2025-26 regular-season NBA game markets are the game-winner (moneyline) markets, one per game, with one outcome per team.
+- Matching: to NBA game IDs by US Eastern date and both teams, with an explicit table of team names. Report coverage: games with a market out of 1,230, and unmatched markets.
+- Prices: Polymarket's public trades endpoint, not the price history endpoint, which earlier work found too coarse for settled markets.
+  - Every trade is put in terms of the home team outcome: a trade of the away outcome at price x counts as a home price of 1 − x.
+  - **Main price, p_poly:** the home price of the last trade strictly before the official NBA tipoff.
+  - **Usable:** the last trade is at most 60 minutes before tipoff. Report the distribution of its age.
+  - **Backup price:** the volume-weighted home price of the trades in the 10 minutes before tipoff, [tipoff − 10 min, tipoff).
+- **Stopping rule:** if fewer than half of the 1,229 main-sample games have a matched market with a usable p_poly, F stops and what was found is reported. F also stops if the trades endpoint cannot return the trades before tipoff of settled markets.
+- Saved to `data/processed/polymarket_prices_2025_26.csv`: one row per game with the market identifiers, both prices, the trade counts, the age of the last trade and the date retrieved.
+
+On the games with a usable p_poly and the Kalshi price:
+
+- Brier score of Polymarket and of Kalshi, and Brier(Kalshi) − Brier(Polymarket) with the paired block bootstrap (secondary).
+- The price gap p_kalshi − p_poly: mean, SD, mean absolute gap, quartiles, 5th and 95th percentiles, the share of games with an absolute gap above 0.02 and above 0.05, and a histogram. Descriptive.
+  - The same summary with Kalshi's last trade price `p_home_last` in place of the midpoint, because p_poly is a last trade. Descriptive.
+- Calibration of Polymarket: a, b and the LR test of a = 0 and b = 1 for p_poly (secondary).
+- The encompassing model of 11.1 with q = p_poly. **Primary test: k_poly = 0.**
+- The reverse reading of 11.1.
+- Secondary: the encompassing model with the backup price in place of p_poly, on the games that have it.
+
+### 11.9 All tests and outputs
+
+- Each part saves its tests in the common layout as `results/stage11_tests_<part>.csv`. Notebook `16_stage11_all_tests` reads those files, adds the Holm adjusted p values and writes `results/stage11_all_tests.csv`. It fits no model.
+- Notebook 11, in `results/`: `robustness_price_counts.csv`, `robustness_price_brier.csv`, `robustness_price_logistic.csv`, `robustness_price_lr_test.csv`, `robustness_price_bootstrap.csv`, `robustness_price_difference.csv`, `seasonal_fitted_probability.csv`, `seasonal_fitted_curve.csv`, `seasonal_fitted_probability.png`.
+- Notebook 12: `model_benchmark_counts.csv`, `model_benchmark_forecasts.csv`, `model_benchmark_brier.csv`, `model_benchmark_brier_diff.csv`, `model_benchmark_encompassing.csv`, `model_benchmark_single_fits.csv`.
+- Notebook 13: `playoffs_sample_counts.csv`, `playoffs_brier.csv`, `playoffs_logistic.csv`, `playoffs_lr_test.csv`, `playoffs_bootstrap.csv`, `playoffs_calibration_bins.csv`, `playoffs_calibration_plot.png`, `playoffs_slope_width.csv`.
+- Notebook 07, new section: `exploratory_injury_drift.csv`, `exploratory_injury_drift_counts.csv`.
+- Notebook 14: `sportsbook_coverage.csv`, `sportsbook_margin.csv`, `sportsbook_brier.csv`, `sportsbook_brier_diff.csv`, `sportsbook_calibration.csv`, `sportsbook_encompassing.csv`, `sportsbook_single_fits.csv`.
+- Notebook 15: `polymarket_coverage.csv`, `polymarket_brier.csv`, `polymarket_brier_diff.csv`, `polymarket_gap.csv`, `polymarket_gap.png`, `polymarket_calibration.csv`, `polymarket_encompassing.csv`, `polymarket_single_fits.csv`.
+- Every table shown in a notebook is saved. A table not listed here is recorded under "Deviations".
+- No earlier data or result file is changed. Notebook 07 gains a section, and its earlier outputs must come out byte identical.
+
+### 11.10 Not in Stage 11
+
+- Any other price, model feature, window, provider rule, staleness rule or sample, and any search over them.
+- A test of a difference between the three price types of Part C, or between months in Part D.
+- Any trading rule on the model, the sportsbook or Polymarket.
+- Any model or test not listed above. Ideas that come up are listed as suggestions and are not run.
+
 ## Deviations
 
 Stage 8: none.
