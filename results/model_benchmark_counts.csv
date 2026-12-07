@@ -1,0 +1,9 @@
+group,count,first_eligible_date,last_eligible_date
+regular-season games in the NBA file,1230,2025-11-09,2026-04-12
+"of those, games in which the feature exists (both teams have an earlier game)",1214,2025-11-09,2026-04-12
+main-sample games,1229,2025-11-09,2026-04-12
+main-sample games in which a team has fewer than 10 earlier games (not eligible),155,2025-11-09,2026-04-12
+eligible games (evaluated),1074,2025-11-09,2026-04-12
+game dates of the eligible games,145,2025-11-09,2026-04-12
+training games behind the first forecast,124,2025-11-09,2026-04-12
+training games behind the last forecast,1199,2025-11-09,2026-04-12
