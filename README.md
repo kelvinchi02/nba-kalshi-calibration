@@ -11,11 +11,11 @@ Stages 2 to 7 collect and clean the data, as scripts. The data used for analysis
 - the data sources and how to obtain them, the data pipeline stage by stage with its cleaning decisions, and a data dictionary;
 - the methods, as formulas with a short reason for each;
 - every table and figure of the report, in the order of the report and under the report's own names ("Table 3", "Figure 2", "Appendix Figure B1");
-- after each result, a check of the computed number against the number the report quotes, and a summary of all checks at the end.
+- all the code of the analysis, copied from `src/` into its own cells, so it imports nothing from this repo.
 
 [NBA_Kalshi_Analysis.html](NBA_Kalshi_Analysis.html) is the same notebook after a full run, as one HTML file. Download it and open it in a browser to read everything without Python.
 
-The submission notebook reads the cleaned data in `data/processed/` and runs in about one minute with no network access. A flag at its top, `RUN_PIPELINE`, makes it download and rebuild the data first (about two hours). It imports its statistics from `src/` and draws the report's figures with the code of notebook 17. To run it and to make the HTML file again:
+The submission notebook reads the cleaned data in `data/processed/` and runs in about one minute with no network access. A flag at its top, `RUN_PIPELINE`, makes it download and rebuild the data first (about two hours). It is standalone: its first cell installs the packages it uses, the code of `src/` and of notebook 17 is copied into its cells, and it only needs the folders `data/processed/` and `results/` next to it. To run it and to make the HTML file again:
 
 ```bash
 python scripts/run_notebooks.py NBA_Kalshi_Analysis
@@ -245,7 +245,7 @@ The analysis lives in `notebooks/`. Read and run them in this order:
 | `16_stage11_all_tests.ipynb` | Every Stage 11 test in one table, with Holm adjusted p values across the 5 primary tests. Fits no model. | 11.1, 11.9 |
 | `17_report_figures.ipynb` | The eight figures of the final report as simple matplotlib charts, drawn from the CSV files in `data/processed/` and `results/`. Fits no model and runs no test. | none |
 
-`NBA_Kalshi_Analysis.ipynb` at the repo root is the submission notebook (see [For a grader](#for-a-grader-where-to-start)). It repeats the analysis of notebooks 02 to 16 in the order of the report by calling the same functions in `src/`, shows the figures of notebook 17 through `src/report_figures.py`, and checks each number the report quotes. It writes no file.
+`NBA_Kalshi_Analysis.ipynb` at the repo root is the submission notebook (see [For a grader](#for-a-grader-where-to-start)). It repeats the analysis of notebooks 02 to 16 in the order of the report with the same functions as `src/`, copied into its own cells, and draws the figures with the code of notebook 17, also copied in. It writes no file.
 
 Notebooks 03 and 05 each end with a section headed "Exploratory (not in the Stage 9 plan)". Those sections follow the plan's "Exploratory, added after Stage 9 results" heading and were added after the planned results were seen. Notebooks 07 and 08 each end with a section headed "Exploratory (not in the Stage 10 plan)", which follows the plan's "Exploratory, added after Stage 10 results" heading. Notebook 07 also ends with the section "Exploratory (Stage 11, part E): drift after the report" (plan 11.6). Notebooks 11 to 16 are Stage 11, which was added after the Stage 10 results were seen.
 
