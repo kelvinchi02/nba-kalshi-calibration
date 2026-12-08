@@ -28,6 +28,7 @@ Open them in this order. Each one starts with its question and the plan section 
 14. [notebooks/14_sportsbook.ipynb](notebooks/14_sportsbook.ipynb): the Kalshi price against a sportsbook closing line. (Stage 11)
 15. [notebooks/15_polymarket.ipynb](notebooks/15_polymarket.ipynb): the Kalshi price against the Polymarket price. (Stage 11)
 16. [notebooks/16_stage11_all_tests.ipynb](notebooks/16_stage11_all_tests.ipynb): every Stage 11 test in one table, with Holm adjusted p values. Start here for the Stage 11 summary.
+17. [notebooks/17_report_figures.ipynb](notebooks/17_report_figures.ipynb): the eight figures of the final report, redrawn from the saved tables. No new analysis.
 
 [ANALYSIS_PLAN.md](ANALYSIS_PLAN.md) is the plan the notebooks follow. Each stage's section was committed before its results were computed. Changes are listed at the end under "Deviations", and work added after results were seen is under the two "Exploratory" headings, under "Stage 11, added after Stage 10 results", and in clearly labeled sections at the end of notebooks 03, 05, 07 and 08.
 
@@ -38,7 +39,7 @@ The notebooks need only the files in `data/processed/`, which are in the repo. T
 ```bash
 uv sync                                   # or: python -m venv .venv, then pip install -r requirements.txt
 export PYTHONUTF8=1                       # PowerShell: $env:PYTHONUTF8 = "1"
-python scripts/run_notebooks.py           # runs 01 to 16 in order, about two minutes
+python scripts/run_notebooks.py           # runs 01 to 17 in order, about two minutes
 python -m pytest -q                       # the tests
 ```
 
@@ -224,6 +225,7 @@ The analysis lives in `notebooks/`. Read and run them in this order:
 | `14_sportsbook.ipynb` | Does a sportsbook closing line contain anything the Kalshi price does not? | 11.7 |
 | `15_polymarket.ipynb` | Does the Polymarket price contain anything the Kalshi price does not, and how far apart are the two? | 11.8 |
 | `16_stage11_all_tests.ipynb` | Every Stage 11 test in one table, with Holm adjusted p values across the 5 primary tests. Fits no model. | 11.1, 11.9 |
+| `17_report_figures.ipynb` | The eight figures of the final report as simple matplotlib charts, drawn from the CSV files in `data/processed/` and `results/`. Fits no model and runs no test. | none |
 
 Notebooks 03 and 05 each end with a section headed "Exploratory (not in the Stage 9 plan)". Those sections follow the plan's "Exploratory, added after Stage 9 results" heading and were added after the planned results were seen. Notebooks 07 and 08 each end with a section headed "Exploratory (not in the Stage 10 plan)", which follows the plan's "Exploratory, added after Stage 10 results" heading. Notebook 07 also ends with the section "Exploratory (Stage 11, part E): drift after the report" (plan 11.6). Notebooks 11 to 16 are Stage 11, which was added after the Stage 10 results were seen.
 
@@ -308,6 +310,7 @@ nba-kalshi-calibration/
     14_sportsbook.ipynb           Kalshi against a sportsbook line
     15_polymarket.ipynb           Kalshi against Polymarket
     16_stage11_all_tests.ipynb    all Stage 11 tests with Holm adjusted p values
+    17_report_figures.ipynb       the figures of the final report
   tests/
     conftest.py          puts src/ and tests/ on the import path
     fingerprint.py       type-aware DataFrame fingerprint helper
@@ -533,6 +536,10 @@ Stage 11 (plan section "Stage 11, added after Stage 10 results"):
 - Notebook 07, new section: `exploratory_injury_drift.csv` and `exploratory_injury_drift_counts.csv` (the drift 30 to 120 minutes after an injury report).
 - Notebook 14, 972 games: `sportsbook_coverage.csv`, `sportsbook_coverage_by_month.csv`, `sportsbook_margin.csv`, `sportsbook_brier.csv`, `sportsbook_brier_diff.csv`, `sportsbook_calibration.csv`, `sportsbook_calibration_lr.csv`, `sportsbook_encompassing.csv` and `sportsbook_single_fits.csv`.
 - Notebook 15: `polymarket_coverage.csv`, `polymarket_coverage_by_month.csv`, `polymarket_trade_age.csv` (age of the last trade before tipoff), `polymarket_brier.csv`, `polymarket_brier_diff.csv`, `polymarket_gap.csv` and `polymarket_gap.png` (Kalshi minus Polymarket), `polymarket_calibration.csv`, `polymarket_calibration_lr.csv`, `polymarket_encompassing.csv`, `polymarket_encompassing_vwap.csv` (the same model with the 10-minute VWAP) and `polymarket_single_fits.csv`.
+
+Figures of the final report (notebook 17), in `results/report_figures/`. They are redrawn from the tables above and from `data/processed/`, with no new analysis:
+- `fig1_calibration.png`, `fig2_injury_event.png`, `fig3_seasonal_fitted.png`, `fig4_slope_by_month.png`: the four figures of the main text.
+- `figB1_price_moves.png`, `figB2_polymarket_gap.png`, `figB3_horizons_brier.png`, `figB4_popularity_scatter.png`: the four figures of the appendix.
 
 ### `data/raw/` (gitignored, needed to rebuild without re-pulling)
 
