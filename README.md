@@ -6,9 +6,27 @@ Stages 2 to 7 collect and clean the data, as scripts. The data used for analysis
 
 ## For a grader: where to start
 
+**Start with the submission notebook, [NBA_Kalshi_Analysis.ipynb](NBA_Kalshi_Analysis.ipynb).** It is the code submitted with the final report, and it can be read from top to bottom without opening anything else. It holds:
+
+- the data sources and how to obtain them, the data pipeline stage by stage with its cleaning decisions, and a data dictionary;
+- the methods, as formulas with a short reason for each;
+- every table and figure of the report, in the order of the report and under the report's own names ("Table 3", "Figure 2", "Appendix Figure B1");
+- after each result, a check of the computed number against the number the report quotes, and a summary of all checks at the end.
+
+[NBA_Kalshi_Analysis.html](NBA_Kalshi_Analysis.html) is the same notebook after a full run, as one HTML file. Download it and open it in a browser to read everything without Python.
+
+The submission notebook reads the cleaned data in `data/processed/` and runs in about one minute with no network access. A flag at its top, `RUN_PIPELINE`, makes it download and rebuild the data first (about two hours). It imports its statistics from `src/` and draws the report's figures with the code of notebook 17. To run it and to make the HTML file again:
+
+```bash
+python scripts/run_notebooks.py NBA_Kalshi_Analysis
+python -m jupyter nbconvert --to html NBA_Kalshi_Analysis.ipynb
+```
+
+The numbered notebooks below hold the same analysis in more detail, one question per notebook, in the order the work was done.
+
 Nothing needs to be installed to read the work. Every notebook is committed with its tables and figures, and GitHub shows them.
 
-### Reading the notebooks in order
+### Reading the numbered notebooks in order
 
 Open them in this order. Each one starts with its question and the plan section it follows, and each result is followed by a short explanation in plain words.
 
@@ -39,11 +57,11 @@ The notebooks need only the files in `data/processed/`, which are in the repo. T
 ```bash
 uv sync                                   # or: python -m venv .venv, then pip install -r requirements.txt
 export PYTHONUTF8=1                       # PowerShell: $env:PYTHONUTF8 = "1"
-python scripts/run_notebooks.py           # runs 01 to 17 in order, about two minutes
+python scripts/run_notebooks.py           # runs 01 to 17 in order, then the submission notebook, about three minutes
 python -m pytest -q                       # the tests
 ```
 
-Use the Python of the project's `.venv` for both commands. `run_notebooks.py` runs every notebook top to bottom in a fresh kernel, stops with an error if any cell fails, and saves each notebook with its outputs. On unchanged data it reproduces the committed notebooks and the files in `results/` byte for byte.
+Use the Python of the project's `.venv` for both commands. `run_notebooks.py` runs every notebook top to bottom in a fresh kernel, stops with an error if any cell fails, and saves each notebook with its outputs. The submission notebook at the repo root runs last, because it shows the figures of notebook 17. On unchanged data it reproduces the committed notebooks and the files in `results/` byte for byte.
 
 To run one by hand instead, open it in Jupyter or VS Code, choose the project's `.venv` as the kernel, and run all cells from the top. Run them in number order: notebook 10 reads the test tables that notebooks 06 to 09 save, notebook 16 reads those of notebooks 07 and 11 to 15, and the other notebooks do not depend on each other.
 
@@ -140,8 +158,8 @@ Run each command from the repo root with the venv's Python and `PYTHONUTF8=1`. S
 | 13 | 11 | the 2025-26 postseason (below) | Steps 1 to 4 again with `--season-phase postseason`. |
 | 14 | 11 | `python src/pull_espn_odds.py` | Sportsbook moneylines of the 2025-26 regular season from ESPN's public endpoints. Writes `data/processed/espn_moneylines_2025_26.csv`. `--cached` rebuilds from the raw cache. |
 | 15 | 11 | `python src/pull_polymarket.py` | Polymarket's game-winner markets of the 2025-26 regular season and their trades before tipoff, from Polymarket's public endpoints. Writes `data/processed/polymarket_prices_2025_26.csv`. `--cached` rebuilds from the raw cache. |
-| 16 | 8, 9, 10, 11 | `python scripts/run_notebooks.py` | Runs every notebook in `notebooks/` top to bottom, in name order, and saves each with its outputs. Writes `results/`. See [Notebooks](#notebooks). |
-| 17 | tests | `python -m pytest -q` | Tests for: no-leakage time windows, VWAP, spread, normalization, pregame de-duplication, CSV round trip, CSV-vs-parquet equality, the statistics in `stats_tools.py` (Wilson, Brier, clustered logit, LR test, block bootstrap, bootstrap p value, joint Wald test, Holm) on synthetic data, the EDA and calibration tables, the Stage 9 code (popularity gaps and model, horizon comparison, strategy rule and fees) the Stage 10 code (season settings, price paths, line movement, subgroups, replication, injury events, event study, the common tests table) and the Stage 11 code (alternative prices, fitted probabilities, the encompassing model, the statistics model, the season phase and the playoff sample, the drift after injury reports, moneylines and margins, Polymarket matching and prices) on hand-made data, the notebook runner, and that `requirements.txt` matches `pyproject.toml`. |
+| 16 | 8, 9, 10, 11 | `python scripts/run_notebooks.py` | Runs every notebook in `notebooks/` top to bottom, in name order, and saves each with its outputs. Writes `results/`. Then runs the submission notebook `NBA_Kalshi_Analysis.ipynb`, which writes no file. See [Notebooks](#notebooks). |
+| 17 | tests | `python -m pytest -q` | Tests for: no-leakage time windows, VWAP, spread, normalization, pregame de-duplication, CSV round trip, CSV-vs-parquet equality, the statistics in `stats_tools.py` (Wilson, Brier, clustered logit, LR test, block bootstrap, bootstrap p value, joint Wald test, Holm) on synthetic data, the EDA and calibration tables, the Stage 9 code (popularity gaps and model, horizon comparison, strategy rule and fees) the Stage 10 code (season settings, price paths, line movement, subgroups, replication, injury events, event study, the common tests table) and the Stage 11 code (alternative prices, fitted probabilities, the encompassing model, the statistics model, the season phase and the playoff sample, the drift after injury reports, moneylines and margins, Polymarket matching and prices) on hand-made data, the notebook runner, the loader of the report figures, and that `requirements.txt` matches `pyproject.toml`. |
 
 With the raw cache present, rebuilding from Stage 3 makes no network calls apart from the Kalshi cutoff check in Stage 4:
 
@@ -201,7 +219,7 @@ Whole-season runtimes on a home connection:
 - 2026-27 pull: about 15 minutes for 496 markets (the live trade endpoint is rate-limited more tightly).
 - ESPN moneylines: about 6 minutes (1,230 game summaries at 4 requests/s).
 - Polymarket: about 8 minutes (1,227 markets, 5 to 10 pages of trades each).
-- Notebooks: about two minutes in total, most of it the bootstrap replicates.
+- Notebooks: about three minutes in total (two for the numbered notebooks, one for the submission notebook), most of it the bootstrap replicates.
 
 ## Notebooks
 
@@ -227,13 +245,16 @@ The analysis lives in `notebooks/`. Read and run them in this order:
 | `16_stage11_all_tests.ipynb` | Every Stage 11 test in one table, with Holm adjusted p values across the 5 primary tests. Fits no model. | 11.1, 11.9 |
 | `17_report_figures.ipynb` | The eight figures of the final report as simple matplotlib charts, drawn from the CSV files in `data/processed/` and `results/`. Fits no model and runs no test. | none |
 
+`NBA_Kalshi_Analysis.ipynb` at the repo root is the submission notebook (see [For a grader](#for-a-grader-where-to-start)). It repeats the analysis of notebooks 02 to 16 in the order of the report by calling the same functions in `src/`, shows the figures of notebook 17 through `src/report_figures.py`, and checks each number the report quotes. It writes no file.
+
 Notebooks 03 and 05 each end with a section headed "Exploratory (not in the Stage 9 plan)". Those sections follow the plan's "Exploratory, added after Stage 9 results" heading and were added after the planned results were seen. Notebooks 07 and 08 each end with a section headed "Exploratory (not in the Stage 10 plan)", which follows the plan's "Exploratory, added after Stage 10 results" heading. Notebook 07 also ends with the section "Exploratory (Stage 11, part E): drift after the report" (plan 11.6). Notebooks 11 to 16 are Stage 11, which was added after the Stage 10 results were seen.
 
 To run all of them from the repo root:
 
 ```bash
-python scripts/run_notebooks.py                   # every notebook, in name order
+python scripts/run_notebooks.py                   # every notebook, in name order, then the submission notebook
 python scripts/run_notebooks.py 02_calibration    # only the named ones
+python scripts/run_notebooks.py NBA_Kalshi_Analysis
 ```
 
 The script executes each notebook in a fresh kernel with nbconvert and saves it in place with its outputs. If any cell raises an error, it prints the error and exits with code 1. You can also open a notebook in Jupyter or VS Code and run it yourself. Use the project's `.venv` as the kernel.
@@ -250,6 +271,8 @@ How the notebooks are organized:
 
 ```
 nba-kalshi-calibration/
+  NBA_Kalshi_Analysis.ipynb   the submission notebook: data, methods, every table and figure of the report
+  NBA_Kalshi_Analysis.html    the same notebook after a full run, readable without Python
   src/
     nba_schedule.py      Stage 3: NBA schedule and results
     match_games.py       Stage 5: Kalshi event -> NBA game mapping
@@ -282,6 +305,7 @@ nba-kalshi-calibration/
     sportsbook.py        Stage 11: moneylines, margin and the book's price, used by notebook 14
     pull_polymarket.py   Stage 11: Polymarket markets and trades before tipoff
     polymarket.py        Stage 11: Polymarket matching, prices and the price gap, used by notebook 15
+    report_figures.py    runs the figure code of notebook 17 for the submission notebook, writes no file
     kalshi_client.py     shared: Kalshi client (rate limit, retries, pagination, optional signing)
     csv_io.py            shared: CSV read/write conventions for data/processed and results
     plot_style.py        shared: figure colors and matplotlib style
@@ -292,7 +316,7 @@ nba-kalshi-calibration/
   scripts/
     check_secrets.py     reports which .env values are set, never prints them
     probe_kalshi.py      Stage 2 feasibility probe
-    run_notebooks.py     runs every notebook with nbconvert, fails if a cell errors
+    run_notebooks.py     runs every notebook with nbconvert (the submission notebook last), fails if a cell errors
   notebooks/
     01_eda.ipynb         volume by team, example price path, tipoff price distribution
     02_calibration.ipynb calibration at tipoff
@@ -336,6 +360,7 @@ nba-kalshi-calibration/
     test_playoffs.py     season phase of the pipeline, series clusters, the playoff sample
     test_sportsbook.py   moneyline parsing, timing label, provider, margin, ESPN matching
     test_polymarket.py   market list, matching, last trade and VWAP before tipoff, the trades walk
+    test_report_figures.py  the figure loader: figures, printouts and values kept, no file written
     test_dependencies.py requirements.txt and pyproject.toml list the same packages
     fixtures/processed_fingerprint.json
   results/               committed analysis tables (CSV) and figures (PNG)

@@ -18,6 +18,7 @@ def write_notebook(path: Path, sources: list[str]) -> None:
 @pytest.fixture
 def notebook_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(run_notebooks, "NOTEBOOK_DIR", tmp_path)
+    monkeypatch.setattr(run_notebooks, "ROOT_NOTEBOOKS", [])
     return tmp_path
 
 
@@ -28,6 +29,19 @@ def test_select_orders_by_name_and_accepts_names_without_extension(notebook_dir)
     assert [p.name for p in run_notebooks.select(["02_b"])] == ["02_b.ipynb"]
     with pytest.raises(SystemExit, match="03_c.ipynb"):
         run_notebooks.select(["03_c"])
+
+
+def test_select_puts_root_notebooks_last_and_finds_them_by_name(notebook_dir, tmp_path,
+                                                               monkeypatch):
+    root = tmp_path / "root"
+    root.mkdir()
+    write_notebook(root / "Submission.ipynb", ["1"])
+    write_notebook(notebook_dir / "01_a.ipynb", ["1"])
+    monkeypatch.setattr(run_notebooks, "ROOT_NOTEBOOKS",
+                        [root / "Submission.ipynb", root / "absent.ipynb"])
+    assert [p.name for p in run_notebooks.select([])] == ["01_a.ipynb", "Submission.ipynb"]
+    assert run_notebooks.select(["Submission"]) == [root / "Submission.ipynb"]
+    assert run_notebooks.select(["01_a"]) == [notebook_dir / "01_a.ipynb"]
 
 
 def test_run_saves_outputs_and_uses_the_notebook_folder(notebook_dir):

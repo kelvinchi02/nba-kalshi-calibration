@@ -1,4 +1,5 @@
-"""Run every notebook in notebooks/ top to bottom and save it with its outputs.
+"""Run every notebook in notebooks/ top to bottom and save it with its outputs, then the
+submission notebook at the repo root (NBA_Kalshi_Analysis.ipynb).
 
 Each notebook is executed with nbconvert in a fresh kernel, with its own folder as the working
 directory. If any cell raises, the script prints the error and exits with code 1. A notebook
@@ -7,6 +8,7 @@ that fails is left as it was on disk.
 Usage:
     python scripts/run_notebooks.py                    # all notebooks, in name order
     python scripts/run_notebooks.py 02_calibration     # only the named ones
+    python scripts/run_notebooks.py NBA_Kalshi_Analysis
 """
 from __future__ import annotations
 
@@ -22,14 +24,20 @@ from nbconvert.preprocessors import CellExecutionError, ExecutePreprocessor
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK_DIR = REPO_ROOT / "notebooks"
+# Notebooks outside notebooks/, run after the numbered ones. The submission notebook shows
+# the figures of notebook 17, so it comes last.
+ROOT_NOTEBOOKS = [REPO_ROOT / "NBA_Kalshi_Analysis.ipynb"]
 CELL_TIMEOUT_S = 3600
 
 
 def select(names: list[str]) -> list[Path]:
-    """All notebooks in name order, or only the named ones (with or without .ipynb)."""
+    """All notebooks in name order and then the root notebooks, or only the named ones (with
+    or without .ipynb)."""
     if not names:
-        return sorted(NOTEBOOK_DIR.glob("*.ipynb"))
-    paths = [NOTEBOOK_DIR / (n if n.endswith(".ipynb") else n + ".ipynb") for n in names]
+        return sorted(NOTEBOOK_DIR.glob("*.ipynb")) + [p for p in ROOT_NOTEBOOKS if p.exists()]
+    by_name = {p.name: p for p in ROOT_NOTEBOOKS}
+    files = [n if n.endswith(".ipynb") else n + ".ipynb" for n in names]
+    paths = [by_name.get(f, NOTEBOOK_DIR / f) for f in files]
     missing = [p.name for p in paths if not p.exists()]
     if missing:
         raise SystemExit(f"Not found in {NOTEBOOK_DIR}: {', '.join(missing)}")
